@@ -39,7 +39,7 @@ WidgetMetadata = {
   "author": "nibiru｜MakkaPakka｜蝴蝶（收录整理 HYJ1817）",
   "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
   "site": "https://jable.tv",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "requiredVersion": "0.0.2",
   "detailCacheDuration": 60,
   "globalParams": [
