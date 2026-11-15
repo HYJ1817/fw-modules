@@ -30,6 +30,13 @@ async function testParse(){
   assert.strictEqual(out[0].playerType,"ijk","FLV 直播必须用 ijk");
   assert.ok(/^http:\/\/.+\.flv/.test(out[0].videoUrl));
   assert.ok(out[0].customHeaders&&out[0].customHeaders.Referer);
+  assert.ok(out[0].link,"条目必须有 link，否则宿主点不进去");
+  assert.strictEqual(out[0].link,out[0].videoUrl);
+}
+async function testStringPayload(){
+  const w=load(JSON.stringify(SAMPLE));
+  const out=await w.getVideos({category:"jsonkawayi"});
+  assert.strictEqual(out.length,1,"JSON 字符串响应也要能解析");
 }
 async function testMissingCategory(){
   const w=load(SAMPLE);
@@ -37,4 +44,4 @@ async function testMissingCategory(){
   try{ await w.getVideos({}); }catch(e){ failed=true; }
   assert.ok(failed,"缺 category 应报错");
 }
-(async()=>{testMetadata();await testParse();await testMissingCategory();console.log("bitchlives tests passed");})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{testMetadata();await testParse();await testStringPayload();await testMissingCategory();console.log("bitchlives tests passed");})().catch(e=>{console.error(e);process.exit(1)});

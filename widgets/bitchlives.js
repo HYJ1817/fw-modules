@@ -7,7 +7,7 @@ var WidgetMetadata = {
   author: "上游：VEUS（收录整理 HYJ1817）",
   site: "http://api.maiyoux.com",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.1",
   modules: [
     {
@@ -186,17 +186,23 @@ async function getVideos(params = {}) {
       throw new Error("API返回空数据");
     }
 
-    // 5. 数据结构验证
-    if (typeof response.data !== 'object' || !Array.isArray(response.data.zhubo)) {
+    // 5. 数据结构验证（兼容宿主返回 JSON 字符串的情况）
+    let payload = response.data;
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (e) { throw new Error("接口返回的不是 JSON"); }
+    }
+    if (!payload || typeof payload !== 'object' || !Array.isArray(payload.zhubo)) {
       throw new Error("无效的数据格式");
     }
 
     // 6. 数据转换与过滤
-    const videos = response.data.zhubo
+    const videos = payload.zhubo
       .filter(item => item.address && item.title) // 过滤无效条目
       .map(item => ({
         id: item.address,
         type: "url",
+        link: item.address,
+        mediaType: "movie",
         title: item.title.trim(),
         posterPath: item.img || '', 
         videoUrl: item.address,
@@ -208,7 +214,7 @@ async function getVideos(params = {}) {
       }));
 
     if (videos.length === 0) {
-      console.warn('警告: 过滤后视频列表为空，原始数据:', response.data);
+      console.warn('警告: 过滤后视频列表为空');
     }
 
     return videos;
