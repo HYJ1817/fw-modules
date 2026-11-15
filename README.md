@@ -195,7 +195,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `4kvm-resource.js` | 1.0.1 | `xchina.js` | 1.0.3 |
 | `avbebe.js` | 1.0.1 | `xchina-resource.js` | 1.0.2 |
 | `avbebe-resource.js` | 1.0.1 | `jable-resource.js` | 1.0.0 |
-| `jable.js` | 1.3.0 | `huangguo.js` | 1.0.4 |
+| `jable.js` | 1.3.1 | `huangguo.js` | 1.0.4 |
 | `huangguo-resource.js` | 1.0.1 | `jable.js` | 1.0.0 |
 
 ### 最近变更
@@ -209,6 +209,9 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
   模块补 `type: "video"`、元信息补 icon/author；**上游用 `resp.statusCode` 判断成功，而 Forward 的响应只有
   `status`，会永远抛错**，改成两者都认。实测：列表 24 条、详情返回 `la.btc620.com` 的 mp4 且 200。
 
+- **`jable.js` 1.3.1**：修「列表永远空」。上游 13 个栏目把地址放在 `type:"constant"` 参数里，宿主不传就整个失效；
+  现在每个栏目有固定入口函数并内置默认地址。列表失败时依次换 `jable.tv` → `fs1.app`，两个都空会给一条
+  写明「哪个域名、什么结果」的提示，而不是静默返回空列表。
 - **`jable.js` 换成 nibiru 版 1.3.0**：分类入口从 12 个恢复到 185 个（含女优、衣着、剧情、地点等系列），
   详情带 `playerType: "ijk"` 修无声问题，并补了防盗链头。规范化处理：模块补 `id`/`type`、补 `icon`、
   加「站点域名」参数（jable.tv / fs1.app / 自定义，请求 URL 与 Referer 一起改写）、解析不再写死 `jable.tv`
