@@ -7,7 +7,7 @@ var WidgetMetadata = {
   author: "上游：VEUS（收录整理 HYJ1817）",
   site: "http://api.maiyoux.com",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
-  version: "1.0.1",
+  version: "1.0.2",
   requiredVersion: "0.0.1",
   modules: [
     {
@@ -162,7 +162,7 @@ var WidgetMetadata = {
   ]
 };
 
-async function getVideos(params = {}) {
+async function getVideosRaw(params = {}) {
   try {
     // 1. 参数验证
     if (!params.category) {
@@ -223,3 +223,30 @@ async function getVideos(params = {}) {
     throw new Error(`视频获取失败: ${error.message}`);
   }
 }
+
+function livesNotice(message) {
+  return [{
+    id: "lives-notice",
+    type: "video",
+    link: "lives-notice",
+    mediaType: "movie",
+    title: "碧池直播：" + String(message || "暂无内容").slice(0, 60),
+    seriesName: "碧池直播",
+    description: "只是提示，点开没有内容；换一个平台或稍后重试"
+  }];
+}
+async function getVideos(params = {}) {
+  var category = String((params && params.category) || "");
+  try {
+    var out = await getVideosRaw(params);
+    if (!out || !out.length) return livesNotice(livesName(category) + " 当前没有主播在线");
+    return out;
+  } catch (error) {
+    var message = String((error && error.message) || "请求失败").replace(/^视频获取失败[:：]s*/, "");
+    console.log("FW bitchlives 平台 " + category + " 失败: " + message);
+    return livesNotice(livesName(category) + " " + message);
+  }
+}
+
+var LIVES_NAMES = {"jsonkawayi": "卡哇伊", "jsonmihu": "咪狐", "jsonhuahudie": "花蝴蝶", "jsonmitao": "蜜桃", "jsonfanjiashequ": "番茄社区", "jsonLOVE": "LOVE", "jsonxiaodaji": "小妲己", "json77zhibo": "77直播", "jsonyiyi": "依依", "jsonrichu": "日出", "jsoncaihong": "彩虹", "jsonjiujiu": "久久", "jsonyami": "亚米", "jsondielian": "蝶恋", "jsonyeyaoji": "夜妖姬", "jsontaolu": "套路", "jsonyinghua": "樱花", "jsonxiangse": "享色", "jsonhonglangman": "红浪漫", "jsonjinyu": "金鱼", "jsontaohua": "桃花", "jsonhuafang": "花房", "jsonxiaoxiannv": "小仙女", "jsonshijuexiu": "视觉秀", "jsonxiaotianshi": "小天使", "jsonyizhibo": "一直播", "jsoncaiyun": "彩云", "jsonanyu": "暗语", "jsonmimi": "咪咪", "jsonjiaomei": "娇媚", "jsonhuanggua": "黄瓜", "jsonsequ": "色趣", "jsonnuomi": "糯米", "jsonxiaomifeng": "小蜜蜂", "jsonxiaohongmao": "小红帽", "jsontaohuayun": "桃花运", "jsonkugua": "苦瓜", "jsonaiaini": "爱爱你", "jsonyinghuayui": "樱花雨i", "jsonpanta": "盘他", "jsonyese": "夜色", "jsonhudie": "蝴蝶", "jsonxiaotianxian": "小天仙", "jsonxingqu": "杏趣", "jsonxiaohuaidan": "小坏蛋", "jsonpiaoxue": "飘雪", "jsonyingtao": "樱桃", "jsonaosika": "奥斯卡", "jsonkaluli": "卡路里", "jsonhonggaoliang": "红高粱", "jsonfubao": "付宝", "jsonxiaohuangshu": "小黄书", "jsonersao": "二嫂", "jsonhuaguoshan": "花果山", "jsonyunlu": "云鹿", "jsonboluo": "菠萝", "jsonxingbaobei": "星宝贝", "jsonyeyan": "夜艳", "jsonqixiannus": "七仙女s", "jsonyelaixiang": "夜来香", "jsonailing": "爱零", "jsonshibajin": "十八禁", "jsonlanguifang": "兰桂坊", "jsonDancelife": "Dancelife", "jsonxiaomengzhu": "小萌猪", "jsonhudiefei": "蝴蝶飞", "jsonyoumeng": "幽梦", "jsonliguiting": "丽柜厅", "jsonjiaolong": "蛟龙", "jsonyanruyu": "颜如玉", "jsonchengxiu": "橙秀", "jsonbaoyul": "豹娱l", "jsonxiaohualuo": "小花螺", "jsonhuanghou": "皇后", "jsonxinzhilian": "心之恋", "jsonoumeiFEATURED": "欧美FEATURED", "jsonoumeiFEMALE": "欧美FEMALE", "jsonoumeiMALE": "欧美MALE", "jsonoumeiCOUPLE": "欧美COUPLE", "jsonoumeiTRANS": "欧美TRANS", "jsontaimeil": "台妹l", "jsonailian": "爱恋", "json903yule": "903娱乐", "jsonjiuweihu": "九尾狐", "jsonyouwudao": "尤物岛", "jsontanke": "坦克", "jsonhaojiyou": "好基友", "jsonyenulang": "夜女郎", "jsonjiaochuan": "娇喘", "jsonmangguopai": "芒果派", "jsonmeiyan": "媚颜", "jsonfengliu": "风流", "jsonyelu": "夜律", "jsonlinglong": "玲珑", "jsonyuhuo": "浴火", "jsoncuiniao": "翠鸟", "jsonxingyunxing": "幸运星", "jsontaxiu": "她秀", "jsonzhaocaimao": "招财猫", "jsonshuangdie": "双碟", "jsontangguo": "糖果", "jsonmemeda": "么么哒", "jsonxiaoxinggan": "小性感", "jsonxiaomiaochong": "小喵宠", "jsontunulang": "兔女郎", "jsonshuimeiren": "睡美人", "jsonjinbei": "金呗", "jsonmeixi": "美夕", "jsonxiaoyao": "小妖", "jsonyuezhibo": "约直播", "jsonhuaxianzi": "花仙子", "jsontuhao": "土豪", "jsonhongzhuang": "红妆", "jsonniuniu": "妞妞", "jsonyanhou": "艳后", "jsonmoon": "moon", "jsonlanmao": "蓝猫", "jsonmeirenzhuang": "美人妆", "jsonruxiang": "入巷", "jsonchijiunan": "持久男", "jsonqingxin": "倾心", "jsonxiaojingling": "小精灵", "jsonouyu": "偶遇", "jsonhuihui": "灰灰", "jsonmaotouying": "猫头鹰", "jsonxihuanni": "喜欢你", "jsonyechun": "夜纯", "jsonxingbo": "杏播", "jsonmingliu": "名流", "jsonxiaolajiao": "小辣椒", "jsonwenxiangshe": "蚊香社", "jsonqianshou": "牵手", "jsonqingqu": "情趣"};
+function livesName(category) { return LIVES_NAMES[category] || category || "该平台"; }

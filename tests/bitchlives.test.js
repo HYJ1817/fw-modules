@@ -40,8 +40,14 @@ async function testStringPayload(){
 }
 async function testMissingCategory(){
   const w=load(SAMPLE);
-  let failed=false;
-  try{ await w.getVideos({}); }catch(e){ failed=true; }
-  assert.ok(failed,"缺 category 应报错");
+  const out=await w.getVideos({});
+  assert.ok(Array.isArray(out)&&out.length===1,"缺 category 应返回提示条目而不是抛错");
+  assert.ok(/碧池直播/.test(out[0].title));
 }
-(async()=>{testMetadata();await testParse();await testStringPayload();await testMissingCategory();console.log("bitchlives tests passed");})().catch(e=>{console.error(e);process.exit(1)});
+async function testEmptyPlatform(){
+  const w=load({zhubo:[]});
+  const out=await w.getVideos({category:"jsonhuahudie"});
+  assert.strictEqual(out.length,1,"空平台应给提示而不是空白列表");
+  assert.ok(/花蝴蝶/.test(out[0].title),"提示应显示平台中文名："+out[0].title);
+}
+(async()=>{testMetadata();await testParse();await testStringPayload();await testMissingCategory();await testEmptyPlatform();console.log("bitchlives tests passed");})().catch(e=>{console.error(e);process.exit(1)});

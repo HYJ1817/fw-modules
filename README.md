@@ -184,7 +184,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `maccms-source.js` | 1.0.0 | `4kvm-resource.js` | 1.0.1 |
 | `girigiri.js` | 1.0.1 | `supjav-webox.js` | 1.0.2 |
 | `heitao.js` | 1.0.0 | `javday.js` | 1.2.0 |
-| `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.1 |
+| `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
 | `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
@@ -200,6 +200,9 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **`bitchlives.js` 1.0.2**：每个平台是独立的 JSON 接口，死平台/空平台以前直接报错或返回空白；
+  现在分别给提示（「花蝴蝶 当前没有主播在线」「XX 接口返回的不是 JSON」），并把内部值 `jsonhuahudie`
+  映射成平台中文名。
 - **`bitchlives.js` 1.0.1**：修「用不了」。两个真问题：接口返回的是 JSON **字符串**时上游直接判
   `typeof !== "object"` 报「无效的数据格式」（已兼容两种形态）；条目缺 `link`，宿主点不进播放
   （已补 `link` 与 `mediaType`）。
