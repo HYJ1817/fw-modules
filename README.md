@@ -186,7 +186,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `girigiri.js` | 1.0.1 | `supjav-webox.js` | 1.0.2 |
 | `heitao.js` | 1.0.0 | `javday.js` | 1.2.0 |
 | `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
-| `gua51.js` | 1.0.0 | | |
+| `gua51.js` | 1.1.0 | | |
 | `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
@@ -202,6 +202,12 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **`gua51.js` 1.1.0**：封面。站点封面与黄果短剧是同一套图床加密（主题 `image.js` 里把密钥混淆成
+  `102_53_100_57_54_53_100_102_55_53_51_51_54_5…`，`String.fromCharCode` 还原即 `f5d965df75336270`，
+  IV `97b60394abc2fbe1`，AES-128-CBC 无 padding）。Forward 无 crypto，因此手写了一份 AES-128-CBC 解密
+  （与 `node:crypto` 逐字节校验一致），解出的 JPEG 以 data URI 下发。
+  **代价很大**：单张图 70~280 KB，解密是纯 JS，真机每张约 1~2 秒，所以默认关闭，
+  参数里可选「只解前 3 条」或「全部」。顺带修了封面误取评论图标的问题（`.blog-background` 缺失时不再随便拿卡片首图）。
 - **新增 `gua51.js` 1.0.0**：51吃瓜网（`ancient.rnwupyqtu.cc`）首页与播放源。站点是 Typecho + Mirages 主题 +
   DPlayer，播放页直接给出带 `auth_key` 的 m3u8，属于最容易适配的一类：无加密通道、无媒体改写。
   实测：最新 23 条、分类 25 条、搜索 25 条、详情 2 条线路、master.m3u8 200 且为标准 HLS。

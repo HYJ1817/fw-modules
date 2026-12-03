@@ -17,7 +17,7 @@ var WidgetMetadata = {
   author: "HYJ1817",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
   site: "https://ancient.rnwupyqtu.cc",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.2",
   detailCacheDuration: 60,
   globalParams: [
@@ -38,6 +38,17 @@ var WidgetMetadata = {
       description: "换域名时改这里，默认 https://ancient.rnwupyqtu.cc",
     },
     { name: "cookie", title: "访问 Cookie（可选）", type: "input", description: "站点要求验证时填" },
+    {
+      name: "cover",
+      title: "封面",
+      type: "enumeration",
+      value: "off",
+      enumOptions: [
+        { title: "不显示（默认：封面是 AES 密文，解密要逐张算，会拖慢列表）", value: "off" },
+        { title: "只解前 3 条（约慢 3~5 秒）", value: "first3" },
+        { title: "全部（列表可能慢十几秒）", value: "all" },
+      ],
+    },
   ],
   modules: [
     {
@@ -223,7 +234,12 @@ function guaParseList(html) {
       $card.find(".blog-background").first().attr("x-bg-loader-url") ||
       $card.find(".blog-background").first().attr("data-bg-loader-url") ||
       "";
-    if (!cover) cover = $card.find("img").first().attr("data-src") || $card.find("img").first().attr("src") || "";
+    // 只在确实没有背景图时才退到卡片首图，并排除主题自带的小图标
+    if (!cover) {
+      var $img = $card.find("img").first();
+      var guess = $img.attr("data-src") || $img.attr("src") || "";
+      if (guess && !/\/themes\/|@[23]x\.|\/images\//i.test(guess)) cover = guess;
+    }
 
     var item = {
       id: guaMakeLink(id),
@@ -274,11 +290,251 @@ function guaParseDetail(html) {
   return { title: title, cover: cover, summary: summary, urls: urls };
 }
 
+/* ===== 51吃瓜封面解密（AES-128-CBC）=====
+ * 站点封面是密文（Content-Type: binary/octet-stream，首字节 09 3d e3 b1），
+ * 主题 image.js 用 CryptoJS 解，密钥被混淆成下划线数字串：
+ *   102_53_100_57_54_53_100_102_55_53_51_51_54_5xx...
+ *   String.fromCharCode(...) => "f5d965df75336270"
+ * IV 同理 => "97b60394abc2fbe1"，模式 CBC、无 padding。
+ * Forward 没有 crypto，这里手写一份等价的 AES-128 解密 + base64 编码。
+ */
+
+var GUA_IMG_KEY = "f5d965df75336270";
+var GUA_IMG_IV = "97b60394abc2fbe1";
+
+var GUA_SBOX = [
+  99,124,119,123,242,107,111,197,48,1,103,43,254,215,171,118,202,130,201,125,250,89,71,240,173,212,162,175,156,164,114,192,
+  183,253,147,38,54,63,247,204,52,165,229,241,113,216,49,21,4,199,35,195,24,150,5,154,7,18,128,226,235,39,178,117,
+  9,131,44,26,27,110,90,160,82,59,214,179,41,227,47,132,83,209,0,237,32,252,177,91,106,203,190,57,74,76,88,207,
+  208,239,170,251,67,77,51,133,69,249,2,127,80,60,159,168,81,163,64,143,146,157,56,245,188,182,218,33,16,255,243,210,
+  205,12,19,236,95,151,68,23,196,167,126,61,100,93,25,115,96,129,79,220,34,42,144,136,70,238,184,20,222,94,11,219,
+  224,50,58,10,73,6,36,92,194,211,172,98,145,149,228,121,231,200,55,109,141,213,78,169,108,86,244,234,101,122,174,8,
+  186,120,37,46,28,166,180,198,232,221,116,31,75,189,139,138,112,62,181,102,72,3,246,14,97,53,87,185,134,193,29,158,
+  225,248,152,17,105,217,142,148,155,30,135,233,206,85,40,223,140,161,137,13,191,230,66,104,65,153,45,15,176,84,187,22
+];
+var GUA_INV_SBOX = new Array(256);
+for (var guaIdx = 0; guaIdx < 256; guaIdx++) GUA_INV_SBOX[GUA_SBOX[guaIdx]] = guaIdx;
+
+function guaRcon(n) {
+  var v = 1;
+  for (var i = 1; i < n; i++) {
+    v = (v << 1) ^ (v & 0x80 ? 0x11b : 0);
+  }
+  return v & 0xff;
+}
+function guaXtime(b) {
+  return ((b << 1) ^ (b & 0x80 ? 0x1b : 0)) & 0xff;
+}
+var GUA_M9 = new Array(256), GUA_M11 = new Array(256), GUA_M13 = new Array(256), GUA_M14 = new Array(256);
+function guaMul(a, b) {
+  var p = 0;
+  for (var i = 0; i < 8; i++) {
+    if (b & 1) p ^= a;
+    var hi = a & 0x80;
+    a = (a << 1) & 0xff;
+    if (hi) a ^= 0x1b;
+    b >>= 1;
+  }
+  return p & 0xff;
+}
+
+/* 预计算 InvMixColumns 用的乘法表：把逐位运算从每列 32 次降到 4 次查表 */
+(function () {
+  for (var i = 0; i < 256; i++) {
+    GUA_M9[i] = guaMul(i, 9);
+    GUA_M11[i] = guaMul(i, 11);
+    GUA_M13[i] = guaMul(i, 13);
+    GUA_M14[i] = guaMul(i, 14);
+  }
+})();
+
+/** 128 位密钥扩展 -> 11 组轮密钥（每组 16 字节） */
+function guaExpandKey(keyBytes) {
+  var w = [];
+  for (var i = 0; i < 4; i++) {
+    w.push([keyBytes[i * 4], keyBytes[i * 4 + 1], keyBytes[i * 4 + 2], keyBytes[i * 4 + 3]]);
+  }
+  for (var round = 1; round <= 10; round++) {
+    var prev = w[(round - 1) * 4 + 3];
+    var temp = [prev[1], prev[2], prev[3], prev[0]].map(function (b) { return GUA_SBOX[b]; });
+    temp[0] ^= guaRcon(round);
+    for (var j = 0; j < 4; j++) {
+      var base = w[(round - 1) * 4 + j];
+      var use = j === 0 ? temp : w[round * 4 + j - 1];
+      w.push([base[0] ^ use[0], base[1] ^ use[1], base[2] ^ use[2], base[3] ^ use[3]]);
+    }
+  }
+  return w;
+}
+
+/** 解密一个 16 字节分组（state 按列存） */
+function guaDecryptBlock(input, roundKeys) {
+  var s = input.slice();
+  // AddRoundKey(10)
+  for (var i = 0; i < 16; i++) s[i] ^= roundKeys[160 + i];
+
+  for (var round = 9; round >= 1; round--) {
+    // InvShiftRows
+    var t = s.slice();
+    s[0] = t[0];  s[1] = t[13]; s[2] = t[10]; s[3] = t[7];
+    s[4] = t[4];  s[5] = t[1];  s[6] = t[14]; s[7] = t[11];
+    s[8] = t[8];  s[9] = t[5];  s[10] = t[2]; s[11] = t[15];
+    s[12] = t[12]; s[13] = t[9]; s[14] = t[6]; s[15] = t[3];
+    // InvSubBytes
+    for (var b = 0; b < 16; b++) s[b] = GUA_INV_SBOX[s[b]];
+    // AddRoundKey
+    for (var k = 0; k < 16; k++) s[k] ^= roundKeys[round * 16 + k];
+    // InvMixColumns
+    for (var c = 0; c < 4; c++) {
+      var i0 = c * 4, i1 = i0 + 1, i2 = i0 + 2, i3 = i0 + 3;
+      var a0 = s[i0], a1 = s[i1], a2 = s[i2], a3 = s[i3];
+      s[i0] = GUA_M14[a0] ^ GUA_M11[a1] ^ GUA_M13[a2] ^ GUA_M9[a3];
+      s[i1] = GUA_M9[a0] ^ GUA_M14[a1] ^ GUA_M11[a2] ^ GUA_M13[a3];
+      s[i2] = GUA_M13[a0] ^ GUA_M9[a1] ^ GUA_M14[a2] ^ GUA_M11[a3];
+      s[i3] = GUA_M11[a0] ^ GUA_M13[a1] ^ GUA_M9[a2] ^ GUA_M14[a3];
+    }
+  }
+
+  // 最后一轮：InvShiftRows + InvSubBytes + AddRoundKey(0)
+  var u = s.slice();
+  s[0] = u[0];  s[1] = u[13]; s[2] = u[10]; s[3] = u[7];
+  s[4] = u[4];  s[5] = u[1];  s[6] = u[14]; s[7] = u[11];
+  s[8] = u[8];  s[9] = u[5];  s[10] = u[2]; s[11] = u[15];
+  s[12] = u[12]; s[13] = u[9]; s[14] = u[6]; s[15] = u[3];
+  for (var q = 0; q < 16; q++) s[q] = GUA_INV_SBOX[s[q]] ^ roundKeys[q];
+  return s;
+}
+
+function guaAsciiBytes(text) {
+  var out = [];
+  for (var i = 0; i < text.length; i++) out.push(text.charCodeAt(i) & 0xff);
+  return out;
+}
+
+/** AES-128-CBC 解密（不作 padding 处理，尾部以 0x00 补齐的密文按长度截断） */
+function guaAesCbcDecrypt(cipher, keyText, ivText) {
+  var key = guaAsciiBytes(keyText);
+  var iv = guaAsciiBytes(ivText);
+  var roundKeys = [];
+  guaExpandKey(key).forEach(function (word) { roundKeys = roundKeys.concat(word); });
+
+  var blocks = Math.floor(cipher.length / 16);
+  var out = [];
+  var prev = iv;
+  for (var i = 0; i < blocks; i++) {
+    var block = cipher.slice(i * 16, i * 16 + 16);
+    var plain = guaDecryptBlock(block, roundKeys);
+    for (var j = 0; j < 16; j++) out.push(plain[j] ^ prev[j]);
+    prev = block;
+  }
+  return out;
+}
+
+var GUA_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function guaBase64(bytes) {
+  var out = "", i, n;
+  for (i = 0; i + 2 < bytes.length; i += 3) {
+    n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    out += GUA_B64[(n >> 18) & 63] + GUA_B64[(n >> 12) & 63] + GUA_B64[(n >> 6) & 63] + GUA_B64[n & 63];
+  }
+  var left = bytes.length - i;
+  if (left === 1) {
+    n = bytes[i] << 16;
+    out += GUA_B64[(n >> 18) & 63] + GUA_B64[(n >> 12) & 63] + "==";
+  } else if (left === 2) {
+    n = (bytes[i] << 16) | (bytes[i + 1] << 8);
+    out += GUA_B64[(n >> 18) & 63] + GUA_B64[(n >> 12) & 63] + GUA_B64[(n >> 6) & 63] + "=";
+  }
+  return out;
+}
+
+/** 二进制响应 -> 字节数组（兼容 arraybuffer / base64 / 字符串） */
+function guaToBytes(data) {
+  if (!data) return [];
+  if (typeof data !== "string") {
+    var view = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer || data);
+    var out = [];
+    for (var i = 0; i < view.length; i++) out.push(view[i]);
+    return out;
+  }
+  var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  var bytes = [], buffer = 0, bits = 0;
+  for (var k = 0; k < data.length; k++) {
+    var c = data.charAt(k);
+    if (c === "=") break;
+    var index = chars.indexOf(c);
+    if (index < 0) continue;
+    buffer = ((buffer << 6) | index) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) { bits -= 8; bytes.push((buffer >> bits) & 255); }
+  }
+  return bytes;
+}
+
+/** 取一张密文封面并解成 data URI；失败返回空串 */
+async function guaCoverDataUri(url) {
+  try {
+    var response = await Widget.http.get(url, {
+      headers: { "User-Agent": GUA_UA, Referer: GUA_DEFAULT_SITE + "/" },
+      responseType: "arraybuffer",
+      timeout: 12000,
+    });
+    var bytes = guaToBytes(response && (response.data !== undefined ? response.data : response));
+    if (bytes.length < 128 || bytes.length % 16 !== 0) return "";
+    var plain = guaAesCbcDecrypt(bytes, GUA_IMG_KEY, GUA_IMG_IV);
+    // 尾部 0x00 填充去掉
+    var end = plain.length;
+    while (end > 8 && plain[end - 1] === 0) end--;
+    if (plain[0] !== 0xff || plain[1] !== 0xd8) return "";   // 不是 JPEG 就放弃
+    return "data:image/jpeg;base64," + guaBase64(plain.slice(0, end));
+  } catch (error) {
+    return "";
+  }
+}
+
 /* ============================== 对外函数 ============================== */
+
+function guaCoverMode(params) {
+  var mode = String((params && params.cover) || "off");
+  if (mode === "all") return "all";
+  if (mode === "first3" || mode === "first8") return "first3";
+  return "off";
+}
+function guaCoverLimit(mode) {
+  return mode === "all" ? 24 : mode === "off" ? 0 : 3;
+}
+/** 把前 N 条的密文封面解成 data URI，其余保持原样（不显示） */
+async function guaAttachCovers(items, params) {
+  var mode = guaCoverMode(params);
+  var limit = guaCoverLimit(mode);
+  if (!limit) {
+    for (var z = 0; z < items.length; z++) delete items[z].posterPath, delete items[z].backdropPath;
+    return items;
+  }
+  var targets = items.slice(0, limit);
+  var results = await Promise.all(targets.map(function (item) {
+    return item.posterPath ? guaCoverDataUri(item.posterPath) : Promise.resolve("");
+  }));
+  for (var i = 0; i < targets.length; i++) {
+    if (results[i]) {
+      targets[i].posterPath = results[i];
+      targets[i].backdropPath = results[i];
+    } else {
+      delete targets[i].posterPath;
+      delete targets[i].backdropPath;
+    }
+  }
+  for (var j = limit; j < items.length; j++) {
+    delete items[j].posterPath;
+    delete items[j].backdropPath;
+  }
+  return items;
+}
 
 async function guaListPage(url, params) {
   var html = await guaFetch(url, params);
-  return guaParseList(html);
+  var items = guaParseList(html);
+  return await guaAttachCovers(items, params);
 }
 
 async function loadLatest(params) {
@@ -381,9 +637,12 @@ async function loadDetail(input) {
       episodeItems: episodeItems,
       link: guaMakeLink(parsed.id),
     };
-    if (detail.cover) {
-      result.posterPath = guaAbs(detail.cover, site);
-      result.backdropPath = result.posterPath;
+    if (detail.cover && guaCoverLimit(guaCoverMode(params)) > 0) {
+      var coverUri = await guaCoverDataUri(guaAbs(detail.cover, site));
+      if (coverUri) {
+        result.posterPath = coverUri;
+        result.backdropPath = coverUri;
+      }
     }
     if (detail.summary) result.description = detail.summary;
     return result;

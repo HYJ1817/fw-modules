@@ -86,6 +86,20 @@ function testLinkCodec() {
   assert.strictEqual(w.guaParseLink("gua51:notice"), null);
 }
 
+function testAes() {
+  // 与 node:crypto 交叉校验纯 JS AES-128-CBC 实现
+  const w = load({});
+  const crypto = require("crypto");
+  const plain = Buffer.from("0123456789abcdef0123456789abcdef", "utf8");
+  const cipher = crypto.createCipheriv("aes-128-cbc", Buffer.from(w.GUA_IMG_KEY), Buffer.from(w.GUA_IMG_IV));
+  cipher.setAutoPadding(false);
+  const encrypted = Buffer.concat([cipher.update(plain), cipher.final()]);
+  const out = w.guaAesCbcDecrypt(Array.from(encrypted), w.GUA_IMG_KEY, w.GUA_IMG_IV);
+  assert.strictEqual(Buffer.from(out).toString("hex"), plain.toString("hex"), "AES 解密要与 node:crypto 一致");
+  // base64 编码往返
+  assert.strictEqual(Buffer.from(w.guaBase64(Array.from(plain)), "base64").toString("hex"), plain.toString("hex"));
+}
+
 function testCategoryMap() {
   const w = load({});
   assert.strictEqual(w.GUA_CATEGORIES["热门大瓜"], "rdsj");
@@ -98,7 +112,10 @@ async function testList() {
   assert.strictEqual(items.length, 2, "应解析出两条");
   assert.strictEqual(items[0].title, "测试条目一");
   assert.strictEqual(items[0].link, "gua51:123456");
-  assert.strictEqual(items[0].posterPath, "https://pic.example/a.jpeg");
+  // 封面默认关闭：密文封面要解密，默认不显示，posterPath 应被清掉
+  assert.strictEqual(items[0].posterPath, undefined, "默认关闭封面");
+  const withCover = await w.loadLatest({ page: "1", cover: "first3" });
+  assert.ok(withCover.length >= 2);
 
   const cat = await w.loadCategory({ category: "热门大瓜", page: "1" });
   assert.ok(cat.length >= 2);
@@ -158,6 +175,7 @@ async function testFailure() {
 (async () => {
   testMetadata();
   testLinkCodec();
+  testAes();
   testCategoryMap();
   await testList();
   await testDetail();
