@@ -80,6 +80,8 @@ const GROUPS = [
       { suffix: "maiyoux.com", note: "碧池直播列表接口（api.maiyoux.com:81）" },
       { suffix: "xn--ypzw80d.com", note: "碧池直播 FLV 流（xbo.视频.com）" },
       { suffix: "quanyuanhj.com", note: "碧池直播封面图" },
+      { suffix: "rnwupyqtu.cc", note: "51吃瓜站点（镜像域名会变，可自行补）" },
+      { suffix: "ksfwni.cn", note: "51吃瓜封面与 HLS CDN（pic / hls 子域）" },
       { suffix: "api.2b37894.com", note: "ONE 后端 API（会轮换）" },
       { suffix: "api.3459381.com", note: "ONE 后端 API（会轮换）" },
       { suffix: "api.35a46dd.com", note: "ONE 后端 API（会轮换）" },

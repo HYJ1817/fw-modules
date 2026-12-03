@@ -12,7 +12,7 @@
     "check:rules": "node scripts/check-rules.js",
     "test": "node tests/widgets.test.js",
     "test:maccms": "node tests/maccms.test.js",
-    "verify:fast": "npm run build:maccms && npm run build:huangguo && npm run build:supjav-webox && npm run build:girigiri && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run check:manifests && npm run check:rules",
+    "verify:fast": "npm run build:maccms && npm run build:huangguo && npm run build:supjav-webox && npm run build:girigiri && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:gua51 && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run check:manifests && npm run check:rules",
     "verify": "npm run verify:fast && npm test",
     "test:maccms:live": "node tests/maccms-live.test.js",
     "test:4kvm:live": "node tests/4kvm-live.test.js",
@@ -46,11 +46,12 @@
     "test:jable": "node tests/jable.test.js",
     "test:porn91": "node tests/porn91.test.js",
     "test:bitchlives": "node tests/bitchlives.test.js",
+    "test:gua51": "node tests/gua51.test.js",
     "test:huangguo:live": "node tests/huangguo-live.js",
     "test:supjav-webox:live": "node tests/supjav-webox-live.js"
   },
   "devDependencies": {
-    "jquery": "^4.0.0",
-    "jsdom": "^31.0.0"
+    "jquery": "^4.1.0",
+    "jsdom": "^31.0.1"
   }
 }

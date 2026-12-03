@@ -69,13 +69,13 @@ rules:
 
 ## 订阅（按内容分组）
 
-按内容拆成四份，**互不重叠，合起来等于全部 30 个组件**。只订阅你要的类型，列表里就不会混进别的：
+按内容拆成四份，**互不重叠，合起来等于全部 31 个组件**。只订阅你要的类型，列表里就不会混进别的：
 
 | 分组 | 清单 | 组件 | 包含 |
 | --- | --- | --- | --- |
 | 里番 | `fw-hentai.fwd` | 9 | Hentaimama / HStream / YinHentai / Hanime（各含首页 + 播放源）+ girigiri 动漫 |
 | 短剧 | `fw-drama.fwd` | 3 | 黄果短剧 / 黑桃短剧 |
-| AV | `fw-av.fwd` | 16 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 + 四合一第三方四个 |
+| AV | `fw-av.fwd` | 17 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 / 51吃瓜 + 四合一第三方四个 |
 | 影视 | `fw-movie.fwd` | 2 | 4KVM 播放源 / 苹果CMS 聚合源 |
 
 **订阅地址（推荐 raw，5 分钟内生效）**
@@ -162,6 +162,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | JAVDay | 首页（内联播放） | `widgets/javday.js` | 10 个栏目 + 搜索，详情直接给 m3u8（上游原生模块，已补元信息与搜索地址） |
 | 91Porn | 首页（内联播放） | `widgets/porn91.js` | 6 个分类列表 + 详情取 mp4（上游打包产物，已补 type 与状态码兼容） |
 | 碧池直播 | 直播列表 | `widgets/bitchlives.js` | 133 个直播平台分类，条目直接给 FLV 流（playerType: ijk） |
+| 51吃瓜 | 首页 + 资源 | `widgets/gua51.js` | Typecho 站：14 个分类、搜索、详情，播放页直接给标准 HLS（带 auth_key） |
 | SupJav 新版 | 首页 + 资源 | `widgets/supjav-webox.js` | WeBox 插件移植：多镜像、语言目录、embed 接口探测、packer 解包、广告过滤 |
 
 > **分类是按实测可播放比例挑的**：Avbebe 里 aiovg 播放器的源（`cdn2020.com`，实测无条件 451）
@@ -185,6 +186,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `girigiri.js` | 1.0.1 | `supjav-webox.js` | 1.0.2 |
 | `heitao.js` | 1.0.0 | `javday.js` | 1.2.0 |
 | `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
+| `gua51.js` | 1.0.0 | | |
 | `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
@@ -199,6 +201,11 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `huangguo-resource.js` | 1.0.1 | `jable.js` | 1.0.0 |
 
 ### 最近变更
+
+- **新增 `gua51.js` 1.0.0**：51吃瓜网（`ancient.rnwupyqtu.cc`）首页与播放源。站点是 Typecho + Mirages 主题 +
+  DPlayer，播放页直接给出带 `auth_key` 的 m3u8，属于最容易适配的一类：无加密通道、无媒体改写。
+  实测：最新 23 条、分类 25 条、搜索 25 条、详情 2 条线路、master.m3u8 200 且为标准 HLS。
+  站点域名常换，模块留了「站点地址」参数；分类枚举用中文标题，宿主传标题或 slug 都认。
 
 - **`bitchlives.js` 1.0.2**：每个平台是独立的 JSON 接口，死平台/空平台以前直接报错或返回空白；
   现在分别给提示（「花蝴蝶 当前没有主播在线」「XX 接口返回的不是 JSON」），并把内部值 `jsonhuahudie`
