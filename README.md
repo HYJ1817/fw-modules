@@ -2,6 +2,10 @@
 
 个人整理的 Forward 首页模块与播放源。仓库中的模块均为独立 JavaScript 文件，可单独导入，也可以通过订阅清单一次添加。
 
+## Rex 独立模块（需配套 QX）
+
+- [糖心 Vlog](rex/tangxin/README.md)：10 个栏目、关键词搜索、按需解码封面、多线路播放。需额外安装 Quantumult X 桥接脚本，不加入 Forward `.fwd` 订阅。
+
 ## 排查：线路列表为空
 
 播放源依赖片名去搜索资源站。而 Forward 传给 `loadResource` 的字段里**不一定包含片名**
