@@ -1,10 +1,10 @@
-/* 糖心 Vlog · Rex 1.0.0
+/* 糖心 Vlog · Rex 1.0.1
  * 配套 Quantumult X 本地桥；不在模块里存储游客凭据或签名播放地址。
  * 模块 ID 与 txqx: 条目身份保持兼容。 */
 var WidgetMetadata = {
   id: "hyj1817.tx.qx.home",
   title: "糖心 Vlog",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "视频分类、关键词搜索和多线路播放。需配套 Quantumult X 桥接脚本。",
@@ -152,8 +152,10 @@ async function search(params) {
   return txItems(body.data, params);
 }
 
-async function txDetail(id) {
-  var body = await txGet("/detail", { id: id });
+async function txDetail(id, withCover) {
+  var query = { id: id };
+  if (withCover === false) query.covers = "0";
+  var body = await txGet("/detail", query);
   var raw = body.data;
   if (!raw || txId(raw.id) !== id || !txClean(raw.title, 240) || !Array.isArray(raw.streams)) {
     throw txError("详情响应格式不符，请刷新或更新配套 QX 脚本。");
@@ -200,7 +202,8 @@ async function loadResource(params) {
   // 按官方上下文读取 link / id；不接受任意 URL，也不把其他模块的数字 ID 当作本模块条目。
   var id = txParseLink(params.link) || txParseLink(params.id);
   if (!id) throw txError("没有有效的 txqx 资源链接，请从本模块重新打开详情。");
-  var raw = await txDetail(id); // 资源每次刷新签名；不依赖 loadDetail 留下的内存。
+  // 线路入口不显示封面，也不缓存签名地址。
+  var raw = await txDetail(id, false);
   var resources = [];
   for (var i = 0; i < raw.streams.length; i++) {
     var stream = raw.streams[i];
