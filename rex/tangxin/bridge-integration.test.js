@@ -24,7 +24,7 @@ function upstream(o) {
   const decipher=crypto.createDecipheriv('aes-256-cbc',key,body.subarray(0,16));
   const envelope=JSON.parse(zlib.gunzipSync(Buffer.concat([decipher.update(body.subarray(16)),decipher.final()])));
   const path=o.url.split('/txapi')[1]; requests.push({path,data:envelope.data});
-  const responses={ '/login/device':{token:'offline-fixture',user_id:'u'}, '/system/info':{img_key:imgKey,movie_nav:[{id:'1',name:'精选'}]}, '/movie/navBlock':[{items:[video,video,{id:'ad',name:'ad',type:'ad'}]}], '/search/movie':{data:[video],last_page:'4'} };
+  const responses={ '/login/device':{token:'offline-fixture',user_id:'u'}, '/system/info':{img_key:imgKey,movie_nav:[{id:'1',name:'精选'}]}, '/movie/navBlock':[{items:[video,video,{id:'ad',name:'ad',type:'ad'}]}], '/search/movie':{data:[video],last_page:'4'}, '/movie/detail':{...video,play_links:[{name:'Test line',m3u8_url:'https://media.invalid/fixture.m3u8'}]} };
   assert.ok(path in responses, path);
   const iv=Buffer.alloc(16,42), cipher=crypto.createCipheriv('aes-256-cbc',key,iv);
   return binary(Buffer.concat([iv,cipher.update(zlib.gzipSync(JSON.stringify({status:'y',data:responses[path]}))),cipher.final()]));
@@ -40,7 +40,13 @@ async function json(route) { const r=await invoke(route); const v=JSON.parse(r.b
 (async()=>{
   const health=await json('health'); assert.equal(health.version,'1.0.0'); assert.equal(health.covers,true); assert.equal(requests.length,0);
   const off=await json('list?nav=1&covers=0'); assert.equal(off.data.length,1); assert.equal(off.data[0].cover,''); assert.ok(!requests.some(r=>r.path==='/system/info'));
+  const beforePlayback=requests.length;
+  const lines=await json('detail?id=fixture&covers=0');
+  assert.deepEqual(requests.slice(beforePlayback), [{path:'/movie/detail',data:{id:'fixture',lid:'',referer:''}}]);
+  assert.equal(lines.data.cover,'');
+  assert.equal(lines.data.streams[0].url,'https://media.invalid/fixture.m3u8');
   const list=await json('list?nav=1'); assert.equal(list.data.length,1); assert.ok(list.data[0].cover.startsWith(endpoint+'cover?t='));
+  const detail=await json('detail?id=fixture'); assert.equal(detail.data.cover,list.data[0].cover);
   assert.equal(requests.filter(r=>r.path==='/system/info').length,1); assert.ok(!requests.some(r=>r.path==='/mock-image'));
   const r=await invoke(list.data[0].cover); assert.equal(r.status,'HTTP/1.1 200 OK'); assert.equal(r.headers['Content-Type'],'image/png'); assert.deepEqual(Buffer.from(r.bodyBytes),png);
   const vlog=await json('list?nav=vlog-18&page=2'); assert.equal(vlog.lastPage,4); assert.deepEqual(requests.at(-1).data,{page:2,canvas:'short',order:'new'});

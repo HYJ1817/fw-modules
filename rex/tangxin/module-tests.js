@@ -69,7 +69,7 @@ async function main() {
     const meta = json(m.WidgetMetadata);
     assert.equal(meta.id, 'hyj1817.tx.qx.home');
     assert.equal(meta.title, '糖心 Vlog');
-    assert.equal(meta.version, '1.0.0');
+    assert.equal(meta.version, '1.0.1');
     assert.equal(meta.detailCacheDuration, 0);
     assert.equal(meta.requiredVersion, '0.0.2');
     for (const entry of meta.modules) {
@@ -162,7 +162,7 @@ async function main() {
     const lines = json(await e.module.loadResource({ link: 'txqx:fixture_alpha' }));
     assert.deepEqual(lines, fixture.streams.map(s => ({ name: s.name, url: s.url, customHeaders: s.headers })));
     assert.equal(e.calls.length, 1);
-    assert.equal(e.calls[0].url, BASE + '/detail?id=fixture_alpha');
+    assert.equal(e.calls[0].url, BASE + '/detail?id=fixture_alpha&covers=0');
   });
   await test('resources: standalone host context id fallback; no other module ID hijack', async () => {
     const e = detail();
