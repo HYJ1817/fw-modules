@@ -1,10 +1,10 @@
-/* TX Rex/QX experimental bridge 0.1.0. Built with pinned CryptoJS 4.2.0 + pako 2.1.0.
+/* TX Rex/QX bridge. Built with pinned CryptoJS 4.2.0 + pako 2.1.0.
  * Only install on your own device. No listening server and no remote deployment.
  * Upstream remains the original author's txscript.pages.dev service, as in tx.conf.
  */
 (function () {
 'use strict';
-var VERSION = '1.0.0';
+var VERSION = '1.0.2';
 /* @include cover-core.js */
 var covers = TxCoverCore.create();
 var SITE = 'txxkl7s60j.com';
@@ -13,7 +13,7 @@ var STORE = 'tx-rex-qx-session-v1';
 var PREFIX = 'https://txscript.pages.dev/tx-rex/v1/';
 var CLIENT = {version:'4.81.1',deviceType:'web'};
 var MAX_BYTES = 3 * 1024 * 1024;
-var saved = null;
+var saved = null, loginFlight = null;
 var finished = false;
 var deadline = Date.now() + 20000;
 var watchdog = typeof setTimeout === 'function' ? setTimeout(function(){finish({ok:false,error:'QX 桥接总等待超过 20 秒，请检查线路后重试'});},20000) : null;
@@ -76,7 +76,8 @@ async function api(path,data,allowLoginRetry) {
   var st=state(),rid=uuid(),now=String(Math.floor(Date.now()/1000));
   var key=CryptoJS.HmacSHA256(CryptoJS.enc.Hex.parse(rid.replace(/-/g,'')),CryptoJS.enc.Utf8.parse('e0202eee7ef7807f'));
   var iv=wa(randomBytes(16));
-  var packed=pako.gzip(JSON.stringify({token:st.token||'',deviceId:st.device,data:data||{}}));
+  var sentToken=st.token||'';
+  var packed=pako.gzip(JSON.stringify({token:sentToken,deviceId:st.device,data:data||{}}));
   var encrypted=CryptoJS.AES.encrypt(wa(packed),key,{iv:iv,mode:CryptoJS.mode.CBC,padding:CryptoJS.pad.Pkcs7}).ciphertext;
   var body=bytes(iv.clone().concat(encrypted));
   var original=SITE+'/txapi'+path;
@@ -103,7 +104,10 @@ async function api(path,data,allowLoginRetry) {
     out=JSON.parse(CryptoJS.enc.Utf8.stringify(wa(inflated)));
   }catch(e){throw new Error('响应解密失败；接口协议可能已变化');}
   if(out.status!=='y') {
-    if(Number(out.errorCode)===2002&&path!=='/login/device'&&allowLoginRetry!==false){st.token='';st.expires=0;persist();await login();return api(path,data,false);}
+    if(Number(out.errorCode)===2002&&path!=='/login/device'&&allowLoginRetry!==false){
+      if(st.token===sentToken){st.token='';st.expires=0;persist();}
+      await login();return api(path,data,false);
+    }
     throw new Error('上游拒绝请求（'+String(out.errorCode||'unknown')+'）');
   }
   return out.data;
@@ -111,9 +115,13 @@ async function api(path,data,allowLoginRetry) {
 function deviceInfo(){return {line_code:'',channel_code:'',share_code:'',clipboard_text:'',device_info:{browserName:'Safari',language:'zh-CN',userAgent:'Mozilla/5.0',platform:'iPhone'}};}
 async function login() {
   var st=state();if(st.token)return;
-  var d=await api('/login/device',deviceInfo(),false);
-  if(!d||!d.token||!d.user_id)throw new Error('游客登录返回不完整');
-  st.token=String(d.token)+'_'+String(d.user_id);st.expires=Date.now()+6*60*60*1000;persist();
+  if(loginFlight)return loginFlight;
+  loginFlight=(async function(){
+    var d=await api('/login/device',deviceInfo(),false);
+    if(!d||!d.token||!d.user_id)throw new Error('游客登录返回不完整');
+    st.token=String(d.token)+'_'+String(d.user_id);st.expires=Date.now()+6*60*60*1000;persist();
+  })();
+  try{await loginFlight;}finally{loginFlight=null;}
 }
 function numberPage(value){var n=Number(value||1);if(!Number.isInteger(n)||n<1||n>1000)throw new Error('页码必须是 1–1000 的整数');return n;}
 function id(value){value=String(value||'');if(!/^[A-Za-z0-9_-]{1,100}$/.test(value))throw new Error('无效的视频或分类标识');return value;}
@@ -168,7 +176,7 @@ async function run(){
   if(action==='health')return {ok:true,bridge:'tx-rex-qx',version:VERSION,upstream:'original-author-worker',covers:true};
   if(['nav','list','detail','search'].indexOf(action)<0)throw new Error('不支持的操作');
   var page=numberPage(q.page),nav=action==='list'?id(q.nav||'1'):'',vid=action==='detail'?id(q.id):'';
-  if(action==='search'&&(!q.q||q.q.length>80))throw new Error('搜索词须为 1–80 个字符');
+  if(action==='search'&&(!q.q||!q.q.trim()||q.q.length>80))throw new Error('搜索词须为 1–80 个字符');
   await login();
   if(action==='nav'){
     var sys=await api('/system/info',deviceInfo());
@@ -177,11 +185,41 @@ async function run(){
     return {ok:true,data:items.concat(Object.keys(EXTRA_NAV).map(function(key){return {id:key,name:EXTRA_NAV[key].name};}))};
   }
   var withCovers=q.covers!=='0';
-  if(action==='list'||action==='search'){
+  if(action==='search'){
+    // 上游只有创作者维度搜索:/search/up(keywords)。/search/movie 的 keyword 被服务端忽略。
+    // 命中后逐创作者拉其作品;无命中返回空,绝不回退成全站最新列表。
+    var keyword=text(q.q).trim();
+    var ups=await api('/search/up',{keywords:keyword,page:page,page_size:4});
+    var seenCreator=Object.create(null),creators=[];
+    itemsOf(ups).forEach(function(u){
+      if(!u||typeof u.id!=='string'&&typeof u.id!=='number')return;
+      var uid=String(u.id);
+      if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||seenCreator[uid])return;
+      seenCreator[uid]=true;creators.push({id:uid,name:text(u.nickname)||'未知创作者'});
+    });
+    // 有界并发；上游若忽略 page_size，不静默截断整页创作者。
+    var lastPage=Number(ups&&ups.last_page)||undefined;
+    if(creators.length>12)throw new Error('匹配的创作者过多，请输入更完整的昵称');
+    if(!creators.length)return {ok:true,data:[],searchMeta:{kind:'creator',hits:0},lastPage:lastPage};
+    var all=[],seenWork=Object.create(null),groups=[];
+    for(var ci=0;ci<creators.length;ci+=4){
+      var batch=await Promise.all(creators.slice(ci,ci+4).map(async function(c){
+        return {name:c.name,works:await api('/search/movie',{home_id:c.id,page:1,page_size:20})};
+      }));
+      groups=groups.concat(batch);
+    }
+    if(withCovers&&groups.some(function(g){return itemsOf(g.works).length;}))await prepareCovers(true);
+    groups.forEach(function(g){
+      videos(g.works,withCovers).slice(0,20).forEach(function(v){
+        if(seenWork[v.id])return;seenWork[v.id]=true;
+        v.creator=g.name;all.push(v);
+      });
+    });
+    return {ok:true,data:all,searchMeta:{kind:'creator',hits:creators.length,works:all.length},lastPage:lastPage};
+  }
+  if(action==='list'){
     var extra=Object.prototype.hasOwnProperty.call(EXTRA_NAV,nav)?EXTRA_NAV[nav]:null;
-    var data=action==='search'
-      ?await api('/search/movie',{keyword:q.q,page:page})
-      :extra?await api('/search/movie',Object.assign({page:page},extra.filter))
+    var data=extra?await api('/search/movie',Object.assign({page:page},extra.filter))
       :await api('/movie/navBlock',{id:nav,page:page});
     if(itemsOf(data).length)await prepareCovers(withCovers);
     return {ok:true,data:videos(data,withCovers),lastPage:Number(data&&data.last_page)||undefined};

@@ -7,7 +7,7 @@ locked = {
     'crypto-js.min.js': '769a555de553babc35a3338f344dd7aa16260c93cea2c7db290707c90484e7cc',
     'pako.min.js': 'ede2693a4a6a5126b9d35669062b358ecab6ae7b9b86a1cf302feb45a8514907',
 }
-parts = ['/* 糖心 Vlog · Rex/QX 1.0.0 — see bundled third-party licenses. */']
+parts = ['/* 糖心 Vlog · Rex/QX 1.0.2 — see bundled third-party licenses. */']
 for name, digest in locked.items():
     source = (root / 'vendor' / name).read_bytes()
     if hashlib.sha256(source).hexdigest() != digest:

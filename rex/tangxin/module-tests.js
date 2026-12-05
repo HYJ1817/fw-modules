@@ -33,6 +33,7 @@ function env(handler) {
   return { module: sandbox, calls };
 }
 function ok(data) { return { statusCode: 200, data: { ok: true, data } }; }
+function searchOk(data) { return { statusCode: 200, data: { ok: true, data, searchMeta: {kind:'creator'} } }; }
 function detail(data) { return env(ok(data || fixture)); }
 async function officialContracts() {
   if (!process.argv.includes('--official-contracts')) return;
@@ -42,7 +43,7 @@ async function officialContracts() {
   const e = env(url => url.endsWith('/health')
     ? { statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version: '0.1.0' } }
     : url.endsWith('/nav') ? ok([{ id: '1', name: '精选' }])
-    : url.includes('/detail?') ? ok(fixture) : ok([fixture]));
+    : url.includes('/detail?') ? ok(fixture) : url.includes('/search?') ? searchOk([{...fixture, creator:'创作者甲'}]) : ok([fixture]));
   await test('official Rex validateManifest: zero errors or warnings', async () => {
     assert.deepEqual(contract.validateManifest(json(e.module.WidgetMetadata)), []);
   });
@@ -69,7 +70,7 @@ async function main() {
     const meta = json(m.WidgetMetadata);
     assert.equal(meta.id, 'hyj1817.tx.qx.home');
     assert.equal(meta.title, '糖心 Vlog');
-    assert.equal(meta.version, '1.0.1');
+    assert.equal(meta.version, '1.0.2');
     assert.equal(meta.detailCacheDuration, 0);
     assert.equal(meta.requiredVersion, '0.0.2');
     for (const entry of meta.modules) {
@@ -199,7 +200,7 @@ async function main() {
     }
   });
   await test('search: blank and overlong queries do not call upstream', async () => {
-    const e = env(ok([]));
+    const e = env(searchOk([]));
     await e.module.search({ keyword: '测试' });
     assert.deepEqual(json(await e.module.search({ keyword: '  ' })), []);
     await rejects(() => e.module.search({ keyword: '字'.repeat(81) }), /最多 80/);
@@ -219,11 +220,13 @@ async function main() {
     assert.match(e.calls[1].url,/covers=0$/);
     assert.equal((await detail({...fixture,cover}).module.loadDetail('txqx:fixture_alpha')).posterPath,cover);
   });
-  await test('search: opt-in, encoded q, page propagation and list mapping', async () => {
-    const e = env(ok([fixture]));
+  await test('search: creator label, encoded q, page propagation and list mapping', async () => {
+    const e = env(searchOk([{...fixture, creator:'创作者甲'}]));
     const list = await e.module.search({ experimentalSearch: 'enabled', keyword: '测试 & ?', page: '2' });
     assert.equal(e.calls[0].url, BASE + '/search?q=' + encodeURIComponent('测试 & ?') + '&page=2');
     assert.equal(list[0].link, 'txqx:fixture_alpha');
+    assert.equal(list[0].subtitle, '创作者：创作者甲');
+    await rejects(() => env(ok([fixture])).module.search({keyword:'测试'}), /更新 QX 桥接脚本到 1.0.2/);
   });
   await test('QX missing: raw HTML / empty / malformed envelopes explain rewrite and MITM', async () => {
     for (const data of ['<!doctype html><h1>404</h1>', '', null, {}, { ok: 'true' }, []]) {
