@@ -1,13 +1,13 @@
-/* 糖心 Vlog · Rex 1.0.1
+/* 糖心 Vlog · Rex 1.0.2
  * 配套 Quantumult X 本地桥；不在模块里存储游客凭据或签名播放地址。
  * 模块 ID 与 txqx: 条目身份保持兼容。 */
 var WidgetMetadata = {
   id: "hyj1817.tx.qx.home",
   title: "糖心 Vlog",
-  version: "1.0.1",
+  version: "1.0.2",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
-  description: "视频分类、关键词搜索和多线路播放。需配套 Quantumult X 桥接脚本。",
+  description: "视频分类、创作者搜索和多线路播放。需配套 Quantumult X 桥接脚本。",
   site: "https://txscript.pages.dev/tx-rex/v1",
   detailCacheDuration: 0,
   globalParams: [{
@@ -29,13 +29,13 @@ var WidgetMetadata = {
         ] },
         { name: "page", title: "页码", type: "page", value: "1" }
       ] },
-    { id: "searchVideos", title: "关键词搜索", functionName: "search", type: "video", cacheDuration: 0,
-      params: [{ name: "keyword", title: "关键词", type: "input" }, { name: "page", title: "页码", type: "page", value: "1" }] },
+    { id: "searchVideos", title: "创作者搜索", functionName: "search", type: "video", cacheDuration: 0,
+      params: [{ name: "keyword", title: "创作者昵称", type: "input" }, { name: "page", title: "创作者页码", type: "page", value: "1" }] },
     { id: "bridgeStatus", title: "连接诊断", functionName: "loadBridgeStatus", type: "video", cacheDuration: 0, params: [] },
     { id: "loadResource", title: "糖心 QX 播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0, params: [] }
   ],
-  search: { id: "search", title: "糖心 Vlog 搜索", functionName: "search",
-    params: [{ name: "keyword", title: "关键词", type: "input" }, { name: "page", title: "页码", type: "page", value: "1" }] }
+  search: { id: "search", title: "糖心 Vlog 创作者搜索", functionName: "search",
+    params: [{ name: "keyword", title: "创作者昵称", type: "input" }, { name: "page", title: "页码", type: "page", value: "1" }] }
 };
 
 var TXQX_BASE = "https://txscript.pages.dev/tx-rex/v1";
@@ -116,6 +116,7 @@ function txItem(raw, params) {
   var item = { id: txLink(id), type: "url", mediaType: "tv", title: title, link: txLink(id) };
   var description = txClean(raw.description, 3000);
   if (description) item.description = description;
+  if (typeof raw.creator === "string" && txClean(raw.creator, 100)) item.subtitle = "创作者：" + txClean(raw.creator, 100);
   var duration = typeof raw.duration === "number" || typeof raw.duration === "string" ? Number(raw.duration) : NaN;
   if (isFinite(duration) && duration > 0) item.duration = duration;
   // 只让 Rex 加载本机 QX 生成的封面 URL，不接收任意上游图片地址。
@@ -149,6 +150,9 @@ async function search(params) {
   var query = { q: keyword, page: txPage(params) };
   if (params.showCovers === "disabled") query.covers = "0";
   var body = await txGet("/search", query);
+  if (!body.searchMeta || body.searchMeta.kind !== "creator") {
+    throw txError("请更新 QX 桥接脚本到 1.0.2 或更新版本，再使用创作者搜索。");
+  }
   return txItems(body.data, params);
 }
 
