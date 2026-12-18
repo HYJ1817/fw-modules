@@ -209,7 +209,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
-- **`dsp91.js` / `av91.js` 1.0.1**：封面解码原来是一条接一条 `await`，列表有多少张封面就串行多久；改 `Promise.all` 并行后，「全部」模式耗时明显下降（12 张 91短视频封面、24 张 91AV 封面各约十几秒降到几秒；纯 JS 解密是单线程 CPU 活，主要省下的是封面下载的重叠）。其余不变。
+- **`dsp91.js` / `av91.js` 1.0.1**：封面解码从逐条 `await`（下载与解密串行）改为 `Promise.all` 并行，多张封面同时下载；纯 JS 解密是单线程 CPU 活，省下的是封面下载的重叠等待。其余不变。
 - **新增 `dsp91.js` 1.0.0 / `av91.js` 1.0.0**：两个 91 系的 WeBox 官方插件移植（`91短视频.webox.enc` / `91av.webox.enc`
   解密后的原文），并入「AV」分组。两者接口都是加密 PWA 信封（POST `/pwa.php` 或 `/api.php`，AES-CBC / CFB128 +
   `md5(sha256(base+key))` 签名），封面是 AES-128-CBC 密文。Forward 没有 WebCrypto，所以新增公共桥接工具
