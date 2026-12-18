@@ -192,8 +192,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `girigiri.js` | 1.0.1 | `supjav-webox.js` | 1.0.2 |
 | `heitao.js` | 1.0.0 | `javday.js` | 1.2.0 |
 | `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
-| `gua51.js` | 1.1.0 | `dsp91.js` | 1.0.0 |
-| `av91.js` | 1.0.0 | | |
+| `gua51.js` | 1.1.0 | `dsp91.js` | 1.0.1 |
+| `av91.js` | 1.0.1 | | |
 | `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
@@ -209,6 +209,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **`dsp91.js` / `av91.js` 1.0.1**：封面解码原来是一条接一条 `await`，列表有多少张封面就串行多久；改 `Promise.all` 并行后，「全部」模式耗时明显下降（12 张 91短视频封面、24 张 91AV 封面各约十几秒降到几秒；纯 JS 解密是单线程 CPU 活，主要省下的是封面下载的重叠）。其余不变。
 - **新增 `dsp91.js` 1.0.0 / `av91.js` 1.0.0**：两个 91 系的 WeBox 官方插件移植（`91短视频.webox.enc` / `91av.webox.enc`
   解密后的原文），并入「AV」分组。两者接口都是加密 PWA 信封（POST `/pwa.php` 或 `/api.php`，AES-CBC / CFB128 +
   `md5(sha256(base+key))` 签名），封面是 AES-128-CBC 密文。Forward 没有 WebCrypto，所以新增公共桥接工具

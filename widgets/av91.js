@@ -75,20 +75,20 @@ function wkAsciiBytes(text) {
 var WK_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 function wkBytesToB64(bytes) {
-  var data = wkToArray(bytes), out = "", i, n;
-  for (i = 0; i + 2 < data.length; i += 3) {
+  var data = wkToArray(bytes), chunks = [], i, n, len = data.length;
+  for (i = 0; i + 2 < len; i += 3) {
     n = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-    out += WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + WK_B64[(n >> 6) & 63] + WK_B64[n & 63];
+    chunks.push(WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + WK_B64[(n >> 6) & 63] + WK_B64[n & 63]);
   }
-  var left = data.length - i;
+  var left = len - i;
   if (left === 1) {
     n = data[i] << 16;
-    out += WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + "==";
+    chunks.push(WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + "==");
   } else if (left === 2) {
     n = (data[i] << 16) | (data[i + 1] << 8);
-    out += WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + WK_B64[(n >> 6) & 63] + "=";
+    chunks.push(WK_B64[(n >> 18) & 63] + WK_B64[(n >> 12) & 63] + WK_B64[(n >> 6) & 63] + "=");
   }
-  return out;
+  return chunks.join("");
 }
 
 function wkB64ToBytes(text) {
@@ -584,7 +584,7 @@ WidgetMetadata = {
   author: "HYJ1817",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
   site: "https://api3.lmqtqhiho.cc",
-  version: "1.0.0",
+  version: "1.0.1",
   requiredVersion: "0.0.2",
   detailCacheDuration: 60,
   globalParams: [
@@ -788,14 +788,19 @@ function avCoverMode(params) {
 /** 把列表前 N 条的密文封面解成 data URI；其余不显示 */
 async function avAttachCovers(items, cards, params) {
   var mode = avCoverMode(params), limit = mode === "all" ? 24 : mode === "off" ? 0 : 3;
+  var jobs = [];
   for (var i = 0; i < items.length; i++) {
     if (i >= limit) { delete items[i].posterPath; delete items[i].backdropPath; continue; }
     var spec = avCoverSpec(cards[i] && cards[i].poster);
     if (!spec) { delete items[i].posterPath; delete items[i].backdropPath; continue; }
-    var uri = await wkCoverDataUri(items[i].posterPath, spec.key, spec.iv, "", spec.padding);
-    if (uri) { items[i].posterPath = uri; items[i].backdropPath = uri; }
-    else { delete items[i].posterPath; delete items[i].backdropPath; }
+    jobs.push((function (item, spec) {
+      return wkCoverDataUri(item.posterPath, spec.key, spec.iv, "", spec.padding).then(function (uri) {
+        if (uri) { item.posterPath = uri; item.backdropPath = uri; }
+        else { delete item.posterPath; delete item.backdropPath; }
+      });
+    })(items[i], spec));
   }
+  if (jobs.length) await Promise.all(jobs);
   return items;
 }
 
