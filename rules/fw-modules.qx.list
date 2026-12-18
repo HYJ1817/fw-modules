@@ -56,6 +56,11 @@ host-suffix, btc620.com, PROXY   ; 91Porn 视频 CDN（la.btc620.com）
 host-suffix, maiyoux.com, PROXY   ; 碧池直播列表接口（api.maiyoux.com:81）
 host-suffix, xn--ypzw80d.com, PROXY   ; 碧池直播 FLV 流（xbo.视频.com）
 host-suffix, quanyuanhj.com, PROXY   ; 碧池直播封面图
+host-suffix, cdpebyuwy.cc, PROXY   ; 91短视频接口（api4.）
+host-suffix, gphphyshf.cc, PROXY   ; 91短视频备用接口（api4.）
+host-suffix, hfdqcn.cn, PROXY   ; 91 系封面与播放 CDN（new. / tp1. 等）
+host-suffix, bustvg.cn, PROXY   ; 91 系 m3u8 CDN
+host-suffix, lmqtqhiho.cc, PROXY   ; 91AV 接口（api3.）
 host-suffix, rnwupyqtu.cc, PROXY   ; 51吃瓜站点（镜像域名会变，可自行补）
 host-suffix, ksfwni.cn, PROXY   ; 51吃瓜封面与 HLS CDN（pic / hls 子域）
 host-suffix, api.2b37894.com, PROXY   ; ONE 后端 API（会轮换）

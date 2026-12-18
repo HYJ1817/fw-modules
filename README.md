@@ -73,13 +73,13 @@ rules:
 
 ## 订阅（按内容分组）
 
-按内容拆成四份，**互不重叠，合起来等于全部 31 个组件**。只订阅你要的类型，列表里就不会混进别的：
+按内容拆成四份，**互不重叠，合起来等于全部 33 个组件**。只订阅你要的类型，列表里就不会混进别的：
 
 | 分组 | 清单 | 组件 | 包含 |
 | --- | --- | --- | --- |
 | 里番 | `fw-hentai.fwd` | 9 | Hentaimama / HStream / YinHentai / Hanime（各含首页 + 播放源）+ girigiri 动漫 |
 | 短剧 | `fw-drama.fwd` | 3 | 黄果短剧 / 黑桃短剧 |
-| AV | `fw-av.fwd` | 17 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 / 51吃瓜 + 四合一第三方四个 |
+| AV | `fw-av.fwd` | 19 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV + 四合一第三方四个 |
 | 影视 | `fw-movie.fwd` | 2 | 4KVM 播放源 / 苹果CMS 聚合源 |
 
 **订阅地址（推荐 raw，5 分钟内生效）**
@@ -167,6 +167,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | 91Porn | 首页（内联播放） | `widgets/porn91.js` | 6 个分类列表 + 详情取 mp4（上游打包产物，已补 type 与状态码兼容） |
 | 碧池直播 | 直播列表 | `widgets/bitchlives.js` | 133 个直播平台分类，条目直接给 FLV 流（playerType: ijk） |
 | 51吃瓜 | 首页 + 资源 | `widgets/gua51.js` | Typecho 站：14 个分类、搜索、详情，播放页直接给标准 HLS（带 auth_key） |
+| 91短视频 | 首页 + 资源 | `widgets/dsp91.js` | WeBox 插件移植：加密 PWA 接口（AES-256-CFB128 信封），推荐 / 13 个分类 / 短剧 / 搜索 / 详情 / HLS；封面 AES-128-CBC 纯 JS 解密 |
+| 91AV | 首页 + 资源 | `widgets/av91.js` | WeBox 插件移植：加密 PWA 接口（AES-256-CBC 信封），14 个分类 / 搜索 / 详情 / HLS；封面 AES-128-CBC 纯 JS 解密 |
 | SupJav 新版 | 首页 + 资源 | `widgets/supjav-webox.js` | WeBox 插件移植：多镜像、语言目录、embed 接口探测、packer 解包、广告过滤 |
 
 > **分类是按实测可播放比例挑的**：Avbebe 里 aiovg 播放器的源（`cdn2020.com`，实测无条件 451）
@@ -190,7 +192,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `girigiri.js` | 1.0.1 | `supjav-webox.js` | 1.0.2 |
 | `heitao.js` | 1.0.0 | `javday.js` | 1.2.0 |
 | `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
-| `gua51.js` | 1.1.0 | | |
+| `gua51.js` | 1.1.0 | `dsp91.js` | 1.0.0 |
+| `av91.js` | 1.0.0 | | |
 | `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
@@ -206,6 +209,14 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **新增 `dsp91.js` 1.0.0 / `av91.js` 1.0.0**：两个 91 系的 WeBox 官方插件移植（`91短视频.webox.enc` / `91av.webox.enc`
+  解密后的原文），并入「AV」分组。两者接口都是加密 PWA 信封（POST `/pwa.php` 或 `/api.php`，AES-CBC / CFB128 +
+  `md5(sha256(base+key))` 签名），封面是 AES-128-CBC 密文。Forward 没有 WebCrypto，所以新增公共桥接工具
+  `lib/webox-kit.js`（纯 JS SHA-256 / MD5 / AES-CBC / PKCS7，T 表解密，64KB 约 0.5 秒），并按 `ctx.capabilities`
+  没有 `imageDecoder` 的现实改为桥接层直接把封面解成 data URI，默认只解前 3 条，参数里可选「全部 / 不显示」。
+  实测：91短视频 推荐 12 条、分类 14 条、短剧 20 条、搜索 24 条、详情 1 集、playUrl m3u8 200；
+  91AV 列表 24 条、搜索 30 条、详情 1 集、m3u8 200。分流域名 `cdpebyuwy.cc` / `gphphyshf.cc` / `lmqtqhiho.cc` /
+  `hfdqcn.cn` / `bustvg.cn` 已并入规则集。
 - **`gua51.js` 1.1.0**：封面。站点封面与黄果短剧是同一套图床加密（主题 `image.js` 里把密钥混淆成
   `102_53_100_57_54_53_100_102_55_53_51_51_54_5…`，`String.fromCharCode` 还原即 `f5d965df75336270`，
   IV `97b60394abc2fbe1`，AES-128-CBC 无 padding）。Forward 无 crypto，因此手写了一份 AES-128-CBC 解密
@@ -494,17 +505,20 @@ lib/maccms.js                 苹果CMS 适配层（源码，不直接分发）
 lib/entries/*.js              入口层（WidgetMetadata + 导出函数）
 lib/huangguo.js               黄果短剧适配层（加密会话、解析、播放线路）
 lib/vendor/*.js               第三方上游原文（逐字保留，不直接分发）
+lib/webox-kit.js              91 系 WeBox 桥接公共工具（纯 JS crypto、封面解密、全局兜底）
 scripts/build-maccms.js       把适配层内联进入口层 → widgets/
 scripts/build-huangguo.js    同上，黄果短剧入口层 → widgets/huangguo{,-resource}.js
 scripts/build-supjav-webox.js 桥接层 + 上游 WeBox 原文 → widgets/supjav-webox.js
 scripts/build-girigiri.js    同上，girigiri 动漫 → widgets/girigiri.js
 scripts/build-heitao.js      同上，黑桃短剧 → widgets/heitao.js
+scripts/build-dsp91.js       同上，91短视频 → widgets/dsp91.js
+scripts/build-av91.js        同上，91AV → widgets/av91.js
 scripts/generate-index.js     生成四份分组订阅清单（里番 / 短剧 / AV / 影视）
 scripts/check-manifests.js    一致性校验
 widgets/                      分发物（含生成物，勿手改）
 ```
 
-`widgets/maccms-source.js`、`widgets/fw-sourcecheck.js`、`widgets/huangguo.js`、`widgets/huangguo-resource.js`、`widgets/supjav-webox.js`、`widgets/girigiri.js`、`widgets/heitao.js` 是**生成物**，
+`widgets/maccms-source.js`、`widgets/fw-sourcecheck.js`、`widgets/huangguo.js`、`widgets/huangguo-resource.js`、`widgets/supjav-webox.js`、`widgets/girigiri.js`、`widgets/heitao.js`、`widgets/dsp91.js`、`widgets/av91.js` 是**生成物**，
 文件头带 `Do not edit directly` 标记。要改逻辑请改 `lib/`，然后重新构建。
 
 ### 标准流程
