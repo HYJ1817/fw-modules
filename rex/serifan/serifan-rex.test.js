@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, 'serifan-rex.js'), 'utf8');
-const item = (id, title) => ({ id, title, desc: '测试简介', playTime: 120, payType: 2, price: 100 });
+const item = (id, title) => ({ id, title, desc: '测试简介', playTime: 120, payType: 2, price: 100, coverImg: 'v3/test.webp' });
 const fixtures = {
   '/api/app/login/guest': { code: 200, hash: false, data: { token: 'guest-token' } },
   '/api/app/media/video/list': { code: 200, hash: false, data: { mediaList: [item(101, '条目甲'), item(102, '条目乙')] } },
@@ -16,14 +16,28 @@ const fixtures = {
   } }
 };
 const calls = [];
+const IMG_KEY = [50, 48, 49, 57, 121, 115, 97, 112, 112, 55, 53, 50, 55];
+const encryptedCover = (() => {
+  const b = new Uint8Array(200);
+  const riff = [0x52, 0x49, 0x46, 0x46], webp = [0x57, 0x45, 0x42, 0x50];
+  for (let i = 0; i < 4; i++) { b[i] = riff[i]; b[8 + i] = webp[i]; }
+  for (let i = 12; i < b.length; i++) b[i] = i & 0xff;
+  for (let i = 0; i < 100; i++) b[i] ^= IMG_KEY[i % IMG_KEY.length];
+  return b;
+})();
 const sandbox = {
   console: { log() {} }, Date, Math, JSON, Object, Array, String, Number, parseInt, isFinite,
   encodeURIComponent, decodeURIComponent, escape, unescape, TextDecoder, TextEncoder, Uint8Array,
-  Widget: { http: { async post(url, body, options) {
-    const p = new URL(url).pathname;
-    calls.push({ p, body, headers: options && options.headers });
-    return { statusCode: 200, data: fixtures[p] };
-  } } }
+  Widget: { http: {
+    async post(url, body, options) {
+      const p = new URL(url).pathname;
+      calls.push({ p, body, headers: options && options.headers });
+      return { statusCode: 200, data: fixtures[p] };
+    },
+    async get(url) {
+      return { statusCode: 200, data: Array.from(encryptedCover) };
+    }
+  } }
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
@@ -41,6 +55,7 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
   assert.equal(latest[0].title, '条目甲');
   assert.equal(latest[0].link, 'slf:101');
   assert.equal(latest[0].duration, 120);
+  assert.match(latest[0].posterPath, /^data:image\/webp;base64,/);
 
   const search = await sandbox.search({ keyword: '测试', page: '1' });
   assert.equal(search.length, 1);

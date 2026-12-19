@@ -14,6 +14,10 @@ var WidgetMetadata = {
   globalParams: [
     { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
       { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
+    ] },
+    { name: "coverMode", title: "封面", type: "enumeration", value: "first3", enumOptions: [
+      { title: "前 3 条", value: "first3" }, { title: "前 6 条", value: "first6" },
+      { title: "全部（较慢）", value: "all" }, { title: "关闭", value: "off" }
     ] }
   ],
   modules: [
@@ -51,6 +55,8 @@ var SLF_UA = "DevType=ayase mobile;SysType=h5_android;Ver=2.1.2;BuildID=Chrome 1
 var SLF_RESP_KEY = "vEukA&w15z4VAD3kAY#fkL#rBnU!WDhN";
 var SLF_REQ_KEY = "jR6dO6fT1yD9zY7u";
 var SLF_LINK = "slf:";
+var SLF_IMG_HOST = "https://wiycpic.xqzrsn.cn/";
+var SLF_IMG_KEY = [50, 48, 49, 57, 121, 115, 97, 112, 112, 55, 53, 50, 55];
 var slfTokenCache = null;
 
 function slfClean(value, max) {
@@ -178,6 +184,7 @@ var SLF_B64MAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
 
   
   var SLF_SBOX = null, SLF_INV_SBOX = null, SLF_RCON = null;
+  var SLF_M9 = null, SLF_M11 = null, SLF_M13 = null, SLF_M14 = null;
 
   function slfInitAesTables() {
     if (SLF_SBOX) return;
@@ -196,6 +203,16 @@ var SLF_B64MAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
     for (i = 0; i < 256; i++) SLF_INV_SBOX[SLF_SBOX[i]] = i;
     SLF_RCON[1] = 0x01;
     for (i = 2; i <= 10; i++) SLF_RCON[i] = (SLF_RCON[i - 1] << 1) ^ (SLF_RCON[i - 1] & 0x80 ? 0x11b : 0);
+    SLF_M9 = new Uint8Array(256);
+    SLF_M11 = new Uint8Array(256);
+    SLF_M13 = new Uint8Array(256);
+    SLF_M14 = new Uint8Array(256);
+    for (i = 0; i < 256; i++) {
+      SLF_M9[i] = slfMul(i, 9);
+      SLF_M11[i] = slfMul(i, 11);
+      SLF_M13[i] = slfMul(i, 13);
+      SLF_M14[i] = slfMul(i, 14);
+    }
   }
 
   function rotl8(x, n) { return ((x << n) | (x >>> (8 - n))) & 0xff; }
@@ -249,10 +266,10 @@ var SLF_B64MAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
       
       for (i = 0; i < 4; i++) {
         a0 = s[i * 4]; a1 = s[i * 4 + 1]; a2 = s[i * 4 + 2]; a3 = s[i * 4 + 3];
-        s[i * 4] = slfMul(a0, 14) ^ slfMul(a1, 11) ^ slfMul(a2, 13) ^ slfMul(a3, 9);
-        s[i * 4 + 1] = slfMul(a0, 9) ^ slfMul(a1, 14) ^ slfMul(a2, 11) ^ slfMul(a3, 13);
-        s[i * 4 + 2] = slfMul(a0, 13) ^ slfMul(a1, 9) ^ slfMul(a2, 14) ^ slfMul(a3, 11);
-        s[i * 4 + 3] = slfMul(a0, 11) ^ slfMul(a1, 13) ^ slfMul(a2, 9) ^ slfMul(a3, 14);
+        s[i * 4] = SLF_M14[a0] ^ SLF_M11[a1] ^ SLF_M13[a2] ^ SLF_M9[a3];
+        s[i * 4 + 1] = SLF_M9[a0] ^ SLF_M14[a1] ^ SLF_M11[a2] ^ SLF_M13[a3];
+        s[i * 4 + 2] = SLF_M13[a0] ^ SLF_M9[a1] ^ SLF_M14[a2] ^ SLF_M11[a3];
+        s[i * 4 + 3] = SLF_M11[a0] ^ SLF_M13[a1] ^ SLF_M9[a2] ^ SLF_M14[a3];
       }
     }
    
@@ -447,6 +464,118 @@ async function slfApi(path, body) {
   return r.data;
 }
 
+function slfToBytes(value) {
+  if (!value) return null;
+  if (typeof Uint8Array !== "undefined" && value instanceof Uint8Array) return value;
+  if (typeof ArrayBuffer !== "undefined" && value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (value && typeof value === "object" && typeof value.length === "number" && typeof value.subarray === "function") return value;
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object" && Array.isArray(value.data)) return value.data;
+  if (typeof value === "string") {
+    try { return slfB64Decode(value); } catch (e) { return null; }
+  }
+  return null;
+}
+function slfImageMime(bytes) {
+  if (!bytes || bytes.length < 12) return "";
+  if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return "image/jpeg";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return "image/png";
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "image/webp";
+  return "";
+}
+function slfDecryptImage(bytes) {
+  if (!bytes || bytes.length < 6) return bytes;
+  if (bytes[0] === 0x88 && bytes[1] === 0xA8 && bytes[2] === 0x30 && bytes[3] === 0xCB && bytes[4] === 0x10 && bytes[5] === 0x76) {
+    var n = 6;
+    while (n < bytes.length && n % 4 !== 0) { bytes[n] ^= 0xA3; n++; }
+    var words = Math.floor((bytes.length - n) / 4);
+    for (var w = 0; w < words; w++) {
+      var o = n + w * 4;
+      bytes[o] ^= 0xA3; bytes[o + 1] ^= 0xA3; bytes[o + 2] ^= 0xA3; bytes[o + 3] ^= 0xA3;
+    }
+    n += words * 4;
+    while (n < bytes.length) { bytes[n] ^= 0xA3; n++; }
+    return bytes.subarray ? bytes.subarray(6) : Array.prototype.slice.call(bytes, 6);
+  }
+  if (!slfImageMime(bytes)) {
+    var limit = Math.min(100, bytes.length);
+    for (var i = 0; i < limit; i++) bytes[i] ^= SLF_IMG_KEY[i % SLF_IMG_KEY.length];
+  }
+  return bytes;
+}
+function slfB64Fast(bytes) {
+  if (!bytes || !bytes.length) return "";
+  var len = bytes.length, i, v, out = [];
+  if (typeof btoa === "function") {
+    var chunk = 0x8000, parts = [];
+    for (i = 0; i < len; i += chunk) {
+      var sub = bytes.subarray ? bytes.subarray(i, i + chunk) : Array.prototype.slice.call(bytes, i, i + chunk);
+      parts.push(String.fromCharCode.apply(null, sub));
+    }
+    return btoa(parts.join(""));
+  }
+  var cap = Math.ceil(len / 3) * 4;
+  var buf = new Uint8Array(cap), p = 0;
+  for (i = 0; i + 2 < len; i += 3) {
+    v = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 18) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 12) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 6) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt(v & 63);
+  }
+  var rem = len - i;
+  if (rem === 1) {
+    v = bytes[i] << 16;
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 18) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 12) & 63);
+    buf[p++] = 61; buf[p++] = 61;
+  } else if (rem === 2) {
+    v = (bytes[i] << 16) | (bytes[i + 1] << 8);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 18) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 12) & 63);
+    buf[p++] = SLF_B64MAP.charCodeAt((v >> 6) & 63);
+    buf[p++] = 61;
+  }
+  var text = "", chunkOut = 0x8000;
+  for (i = 0; i < p; i += chunkOut) text += String.fromCharCode.apply(null, buf.subarray(i, i + chunkOut));
+  return text;
+}
+async function slfCoverDataUri(path) {
+  if (!path || typeof path !== "string") return "";
+  var url = /^https?:\/\//i.test(path) ? path : SLF_IMG_HOST + path.replace(/^\/+/, "");
+  var response;
+  try {
+    response = await Widget.http.get(url, { headers: { Accept: "image/*" }, responseType: "arraybuffer", timeout: 15000 });
+  } catch (e) {
+    return "";
+  }
+  var raw = response && (response.data !== undefined ? response.data : response);
+  var bytes = slfToBytes(raw);
+  if (!bytes || bytes.length < 32) return "";
+  if (bytes.length > 1200000) return "";
+  bytes = slfDecryptImage(bytes);
+  var mime = slfImageMime(bytes);
+  if (!mime) return "";
+  return "data:" + mime + ";base64," + slfB64Fast(bytes);
+}
+async function slfAttachCovers(items, raws, params, detail) {
+  var mode = String((params && params.coverMode) || "first3");
+  var limit = detail ? 1 : (mode === "all" ? items.length : mode === "first6" ? 6 : mode === "off" ? 0 : 3);
+  var jobs = [];
+  for (var i = 0; i < items.length && i < limit; i++) {
+    (function (item, raw) {
+      if (!item || !raw || !raw.coverImg) return;
+      jobs.push(slfCoverDataUri(raw.coverImg).then(function (uri) {
+        if (uri) { item.posterPath = uri; item.backdropPath = uri; }
+      }).catch(function () {}));
+    })(items[i], raws[i]);
+  }
+  if (jobs.length) await Promise.all(jobs);
+  return items;
+}
+
 function slfItem(raw) {
   if (!raw || typeof raw !== "object") return null;
   var id = slfId(raw.id), title = slfClean(raw.title, 240);
@@ -467,6 +596,15 @@ function slfItems(list) {
   }
   return out;
 }
+function slfItemsWithRaw(list) {
+  var items = [], raws = [], seen = {}, i;
+  if (!Array.isArray(list)) return { items: items, raws: raws };
+  for (i = 0; i < list.length; i++) {
+    var item = slfItem(list[i]);
+    if (item && !seen[item.id]) { seen[item.id] = true; items.push(item); raws.push(list[i]); }
+  }
+  return { items: items, raws: raws };
+}
 
 async function slfVideoList(mediaType, sort, params) {
   var page = slfPage(params);
@@ -474,7 +612,9 @@ async function slfVideoList(mediaType, sort, params) {
     pageSize: 24, pageNum: Number(page), mediaType: Number(mediaType),
     sort: Number(sort), tagId: 0, payType: 1, mediaTime: 4
   });
-  return slfItems(data.mediaList || []);
+  var pair = slfItemsWithRaw(data.mediaList || []);
+  await slfAttachCovers(pair.items, pair.raws, params);
+  return pair.items;
 }
 
 async function loadHot(params) { return await slfVideoList("1", "2", params); }
@@ -494,7 +634,9 @@ async function search(params) {
   var data = await slfApi("/api/app/search/details", {
     pageSize: 24, pageNum: Number(slfPage(params)), sort: 0, content: keyword, mediaType: 1
   });
-  return slfItems(data.mediaList || []);
+  var pair = slfItemsWithRaw(data.mediaList || []);
+  await slfAttachCovers(pair.items, pair.raws, params);
+  return pair.items;
 }
 
 async function slfPlay(id) {
@@ -525,6 +667,7 @@ async function loadDetail(link) {
     item.videoUrl = url;
     item.episodeItems.push({ id: item.id, type: "url", mediaType: "tv", title: "正片", episode: 1, link: item.id, videoUrl: url });
   }
+  await slfAttachCovers([item], [mi], null, true);
   return item;
 }
 
