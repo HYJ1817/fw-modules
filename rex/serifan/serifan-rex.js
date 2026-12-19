@@ -11,7 +11,11 @@ var WidgetMetadata = {
   description: "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
   site: "https://dvfu3r1d1g0kn.cloudfront.net",
   detailCacheDuration: 0,
-  globalParams: [],
+  globalParams: [
+    { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
+      { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
+    ] }
+  ],
   modules: [
     { id: "hot", title: "热门", functionName: "loadHot", type: "video", cacheDuration: 0,
       params: [{ name: "page", title: "页码", type: "page", value: "1" }] },
@@ -33,12 +37,7 @@ var WidgetMetadata = {
         { name: "keyword", title: "关键词", type: "input" },
         { name: "page", title: "页码", type: "page", value: "1" }
       ] },
-    { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0,
-      params: [
-        { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
-          { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
-        ] }
-      ] }
+    { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0, params: [] }
   ],
   search: { id: "search", title: "涩里番搜索", functionName: "search",
     params: [
