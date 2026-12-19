@@ -5,7 +5,7 @@
 var WidgetMetadata = {
   id: "hyj1817.serifan.rex",
   title: "涩里番",
-  version: "0.1.3",
+  version: "0.1.4",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
@@ -15,8 +15,8 @@ var WidgetMetadata = {
     { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
       { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
     ] },
-    { name: "coverMode", title: "封面", type: "enumeration", value: "first3", enumOptions: [
-      { title: "前 3 条", value: "first3" }, { title: "前 6 条", value: "first6" },
+    { name: "coverMode", title: "封面", type: "enumeration", value: "first6", enumOptions: [
+      { title: "前 6 条", value: "first6" }, { title: "前 3 条", value: "first3" },
       { title: "全部（较慢）", value: "all" }, { title: "关闭", value: "off" }
     ] }
   ],
@@ -560,21 +560,21 @@ async function slfCoverDataUri(path) {
   if (raw && typeof raw === "object" && typeof raw.base64Data === "string") raw = raw.base64Data;
   var bytes = slfToBytes(raw);
   if (!bytes || bytes.length < 32) return "";
-  if (bytes.length > 1200000) return "";
+  if (bytes.length > 300000) return "";
   bytes = slfDecryptImage(bytes);
   var mime = slfImageMime(bytes);
   if (!mime) return "";
   return "data:" + mime + ";base64," + slfB64Fast(bytes);
 }
 async function slfAttachCovers(items, raws, params, detail) {
-  var mode = String((params && params.coverMode) || "first3");
-  var limit = detail ? 1 : (mode === "all" ? items.length : mode === "first6" ? 6 : mode === "off" ? 0 : 3);
+  var mode = String((params && params.coverMode) || "first6");
+  var limit = detail ? 1 : (mode === "all" ? items.length : mode === "first3" ? 3 : mode === "off" ? 0 : 6);
   var jobs = [];
   for (var i = 0; i < items.length && i < limit; i++) {
     (function (item, raw) {
       if (!item || !raw || !raw.coverImg) return;
       jobs.push(slfCoverDataUri(raw.coverImg).then(function (uri) {
-        if (uri) { item.posterPath = uri; item.backdropPath = uri; }
+        if (uri) { item.posterPath = uri; if (detail) item.detailPoster = uri; }
       }).catch(function () {}));
     })(items[i], raws[i]);
   }
