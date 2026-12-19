@@ -5,7 +5,7 @@
 var WidgetMetadata = {
   id: "hyj1817.serifan.rex",
   title: "涩里番",
-  version: "0.1.0",
+  version: "0.1.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",

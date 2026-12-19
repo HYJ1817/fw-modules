@@ -46,7 +46,7 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.serifan.rex');
-  assert.equal(meta.version, '0.1.0');
+  assert.equal(meta.version, '0.1.1');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
   assert.equal(meta.modules.filter(x => x.type === 'stream').length, 1);
 

@@ -99,6 +99,15 @@ const GROUPS = [
     ],
   },
   {
+    title: "涩里番",
+    items: [
+      { suffix: "dvfu3r1d1g0kn.cloudfront.net", note: "涩里番主站与接口（CloudFront 分发，域名会变）" },
+      { suffix: "d1qckjkcf9igu5.cloudfront.net", note: "涩里番 m3u8 文件服务" },
+      { suffix: "xqzrsn.cn", note: "涩里番封面图床（wiycpic.）" },
+      { suffix: "zptaev.cn", note: "涩里番视频分片 CDN（s50chd.）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [

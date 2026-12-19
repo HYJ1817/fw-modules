@@ -80,6 +80,12 @@ payload:
   - '+.api.em1oifd0.com'
   - '+.api.j7y675.com'
 
+  # ── 涩里番 ──
+  - '+.dvfu3r1d1g0kn.cloudfront.net'
+  - '+.d1qckjkcf9igu5.cloudfront.net'
+  - '+.xqzrsn.cn'
+  - '+.zptaev.cn'
+
   # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
   - DOMAIN-KEYWORD,mfpt8g.com
   - DOMAIN-KEYWORD,hkq57tt.com

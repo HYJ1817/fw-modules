@@ -73,6 +73,12 @@ DOMAIN-SUFFIX,api.632d809.com,PROXY
 DOMAIN-SUFFIX,api.em1oifd0.com,PROXY
 DOMAIN-SUFFIX,api.j7y675.com,PROXY
 
+# ── 涩里番 ──
+DOMAIN-SUFFIX,dvfu3r1d1g0kn.cloudfront.net,PROXY
+DOMAIN-SUFFIX,d1qckjkcf9igu5.cloudfront.net,PROXY
+DOMAIN-SUFFIX,xqzrsn.cn,PROXY
+DOMAIN-SUFFIX,zptaev.cn,PROXY
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 DOMAIN-KEYWORD,mfpt8g.com,PROXY
 DOMAIN-KEYWORD,hkq57tt.com,PROXY
