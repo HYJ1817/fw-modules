@@ -33,7 +33,12 @@ var WidgetMetadata = {
         { name: "keyword", title: "关键词", type: "input" },
         { name: "page", title: "页码", type: "page", value: "1" }
       ] },
-    { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0, params: [] }
+    { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0,
+      params: [
+        { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
+          { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
+        ] }
+      ] }
   ],
   search: { id: "search", title: "涩里番搜索", functionName: "search",
     params: [
@@ -526,6 +531,7 @@ async function loadDetail(link) {
 
 async function loadResource(params) {
   params = params || {};
+  if (String(params.multiSource || "").toLowerCase() === "disabled") return [];
   var raw = params.link || params.id;
   var id = (typeof raw === "number") ? slfId(raw) : (slfParseLink(raw) || slfId(raw));
   if (!id) throw slfError("没有有效的资源链接");
