@@ -6,7 +6,7 @@
 var WidgetMetadata = {
   id: "hyj1817.serifan.rex",
   title: "涩里番",
-  version: "0.1.1",
+  version: "0.1.2",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
@@ -473,7 +473,7 @@ function slfToBytes(value) {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object" && Array.isArray(value.data)) return value.data;
   if (typeof value === "string") {
-    try { return slfB64Decode(value); } catch (e) { return null; }
+    try { return slfB64Decode(value.replace(/^data:[^,]*,/, "")); } catch (e) { return null; }
   }
   return null;
 }
@@ -553,6 +553,8 @@ async function slfCoverDataUri(path) {
     return "";
   }
   var raw = response && (response.data !== undefined ? response.data : response);
+  if (response && typeof response.base64Data === "string") raw = response.base64Data;
+  if (raw && typeof raw === "object" && typeof raw.base64Data === "string") raw = raw.base64Data;
   var bytes = slfToBytes(raw);
   if (!bytes || bytes.length < 32) return "";
   if (bytes.length > 1200000) return "";
