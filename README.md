@@ -200,7 +200,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `yinhentai.js` | 1.1.0 | `yinhentai-resource.js` | 1.2.0 |
 | `hanime.js` | 1.1.0 | `hanime-resource.js` | 1.1.0 |
 | `hentaimama.js` | 1.2.0 | `hentaimama-resource.js` | 1.3.1 |
-| `missav.js` | 1.3.1 | `missav-resource.js` | 1.2.1 |
+| `missav.js` | 1.4.0 | `missav-resource.js` | 1.2.1 |
 | `4kvm-resource.js` | 1.0.1 | `xchina.js` | 1.0.3 |
 | `avbebe.js` | 1.0.1 | `xchina-resource.js` | 1.0.2 |
 | `avbebe-resource.js` | 1.0.1 | `jable-resource.js` | 1.0.0 |
@@ -209,6 +209,15 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **`missav.js` 1.4.0**：对照 WeBox 官方插件 MissAV 1.1.3 的解析做了升级。三处老写法已失效，这次一并修掉：
+  1. **封面**：旧的 `fourhoi.mrstcdn.store/<id>/cover-t.jpg` 已超时、`fourhoi.com` 403；现在直接取列表页
+     `<img data-src>` 的真实地址（`d-surrit.mrstcdn.store/<id>/cover-t.jpg`），详情页海报取 `og:image`
+     （`cover-n.jpg`）。
+  2. **播放线路**：详情页把 m3u8 藏在 `eval(function(p,a,c,k,e,d){...})` 里，老正则只能按 UUID 拼出
+     已 503 的 `surrit.mrstcdn.store`；现在按 1.1.3 的做法解包，拿到 `c-surrit.mrstcdn.store` 的
+     master / 720p / 1080p 三条真实线路，并按新参数「画质偏好」挑一条（默认 720p，Master 在系统播放器常无声）。
+  3. **详情简介**：解析 `div.text-secondary` 的发行日期 / 番号 / 女优 / 类型 / 系列 / 发行商，替换原来只有
+     「番号: X」的一行。女优列表与搜索仍走原有逻辑。
 - **`dsp91.js` / `av91.js` 1.0.1**：封面解码从逐条 `await`（下载与解密串行）改为 `Promise.all` 并行，多张封面同时下载；纯 JS 解密是单线程 CPU 活，省下的是封面下载的重叠等待。其余不变。
 - **新增 `dsp91.js` 1.0.0 / `av91.js` 1.0.0**：两个 91 系的 WeBox 官方插件移植（`91短视频.webox.enc` / `91av.webox.enc`
   解密后的原文），并入「AV」分组。两者接口都是加密 PWA 信封（POST `/pwa.php` 或 `/api.php`，AES-CBC / CFB128 +

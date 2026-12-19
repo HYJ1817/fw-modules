@@ -102,7 +102,7 @@ var WidgetMetadata = {
     description: "获取 MissAV 推荐",
     author: "𝓑𝓾𝓽𝓽𝓮𝓻𝓯𝓵𝔂",
     site: "https://widgets-xd.vercel.app",
-    version: "1.3.3",
+    version: "1.4.0",
     requiredVersion: "0.0.2",
     detailCacheDuration: 3600,
     globalParams: [
@@ -119,6 +119,19 @@ var WidgetMetadata = {
             ]
         },
         { name: "custom_site", title: "自定义站点地址", type: "input", description: "站点选「自定义地址」时生效，如 https://missav.ws" },
+        {
+            name: "quality",
+            title: "画质偏好",
+            type: "enumeration",
+            value: "720p",
+            enumOptions: [
+                { title: "720p 清晰（默认，系统播放器兼容好）", value: "720p" },
+                { title: "1080p 高清", value: "1080p" },
+                { title: "自动 (Master HLS)", value: "auto" },
+                { title: "480p 流畅", value: "480p" },
+                { title: "360p 极速", value: "360p" }
+            ]
+        },
     ],
     search: { title: "搜索", functionName: "searchVideos", params: [] },
     modules: [
@@ -1093,7 +1106,11 @@ function parseVideoList(html) {
                 
                 const videoId = extractVideoId(href);
                 const fullVideoUrl = missavRehost(href.startsWith('http') ? href : `https://missav.fans${href}`);
-                const horizontalCoverUrl = `https://fourhoi.mrstcdn.store/${videoId}/cover-t.jpg`;
+                // 封面优先用页面里的 img（现在是 d-surrit.mrstcdn.store/<id>/cover-t.jpg）；
+                // 旧的 fourhoi.mrstcdn.store 已超时，fourhoi.com 403，只在拿不到时兜底
+                const horizontalCoverUrl = /^https?:\/\//i.test(String(imgSrc || ""))
+                    ? String(imgSrc)
+                    : `https://fourhoi.com/${videoId}/cover-t.jpg`;
                 let videoCode = videoId.toUpperCase().replace('-CHINESE-SUBTITLE', '').replace('-UNCENSORED-LEAK', '');
                 
                 if (title && !title.match(/[A-Z]+-\d+/)) {
@@ -1153,6 +1170,67 @@ function normalizePlayableM3u8(url) {
     return clean;
 }
 
+/** Dean Edwards Packer 解包：详情页把 m3u8 藏在 eval(function(p,a,c,k,e,d){...}) 里（WeBox 1.1.3 同款做法） */
+function unpackDeanEdwards(html) {
+    const unpackedChunks = [];
+    const packerRegex = /eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?\}\(\s*(['"])([\s\S]*?)\1\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(['"])([\s\S]*?)\5\.split\(['"]\|['"]\)/g;
+    let match;
+    while ((match = packerRegex.exec(String(html || ""))) !== null) {
+        try {
+            const payload = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
+            const radix = parseInt(match[3], 10), count = parseInt(match[4], 10);
+            const symtab = match[6].split("|");
+            if (!Number.isInteger(radix) || radix < 2 || radix > 62 || !Number.isInteger(count) || count < 1 || count > 65536) continue;
+            const encodeBase = function (num, base) {
+                const chars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                const first = num < base ? "" : encodeBase(Math.floor(num / base), base);
+                const rem = num % base;
+                return first + (rem > 35 ? String.fromCharCode(rem + 29) : chars.charAt(rem));
+            };
+            const dict = new Map();
+            for (let i = count - 1; i >= 0; i--) { const key = encodeBase(i, radix); dict.set(key, symtab[i] || key); }
+            unpackedChunks.push(payload.replace(/\b\w+\b/g, (word) => (dict.has(word) ? dict.get(word) : word)));
+        } catch (e) {}
+    }
+    return unpackedChunks.join("\n");
+}
+
+/** 从详情页（解包后 + 原文）提取全部 m3u8 线路，按画质命名 */
+function extractMissAvStreams(html) {
+    const streams = [], seen = {};
+    function add(quality, name, url) {
+        const cleaned = String(url || "").replace(/\\\//g, "/").replace(/\\u0026/gi, "&").trim();
+        if (!/^https?:\/\/[^\s"'<>]+\.m3u8(?:\?[^\s"'<>]*)?$/i.test(cleaned)) return;
+        if (seen[cleaned]) return;
+        seen[cleaned] = true;
+        streams.push({ quality: quality, name: name, url: cleaned });
+    }
+    const combined = (unpackDeanEdwards(html) + "\n" + String(html || "")).replace(/\\\//g, "/").replace(/\\u0026/gi, "&");
+    const re = /(https?:\\?\/\\?\/[^\s"'<>\\]+\.m3u8(?:\?[^\s"'<>\\]*)?)/gi;
+    let m;
+    while ((m = re.exec(combined)) !== null) {
+        const raw = m[1].replace(/\\\//g, "/");
+        if (/playlist\.m3u8/i.test(raw)) add("auto", "自动 (Master HLS)", raw);
+        else if (/1080p|1920x1080/i.test(raw)) add("1080p", "1080p 高清", raw);
+        else if (/720p|1280x720/i.test(raw)) add("720p", "720p 清晰", raw);
+        else if (/480p|842x480|854x480/i.test(raw)) add("480p", "480p 流畅", raw);
+        else if (/360p|640x360/i.test(raw)) add("360p", "360p 极速", raw);
+        else add("stream-" + (streams.length + 1), "默认线路", raw);
+    }
+    return streams;
+}
+
+/** 按画质偏好挑一条线路；默认 720p（Master 在系统播放器常只有画面没声） */
+function pickMissAvStream(streams, preferred) {
+    if (!streams || !streams.length) return null;
+    const want = String(preferred || "720p");
+    const order = want === "auto" ? ["auto", "720p", "1080p"] : [want, "720p", "auto", "1080p"];
+    for (let i = 0; i < order.length; i++) {
+        for (let j = 0; j < streams.length; j++) if (streams[j].quality === order[i]) return streams[j];
+    }
+    return streams[0];
+}
+
 function extractM3u8FromHtml(html) {
     if (!html) return "";
 
@@ -1168,7 +1246,7 @@ function extractM3u8FromHtml(html) {
 
     const uuidMatches = html.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/g);
     if (uuidMatches && uuidMatches.length > 0) {
-        return `https://surrit.mrstcdn.store/${uuidMatches[0]}/720p/video.m3u8`;
+        return `https://c-surrit.mrstcdn.store/${uuidMatches[0]}/720p/video.m3u8`;
     }
 
     return "";
@@ -1208,7 +1286,9 @@ async function loadActressVideos(params = {}) {
     return [createPlaceholderItem("这位女优的页面四种写法都没取到内容（" + tried.join(" / ") + "）：站点结构可能变了，或节点被 Cloudflare 拦")];
 }
 
-async function loadDetail(link) {
+async function loadDetail(input) {
+    const link = typeof input === "string" ? input : (input && (input.link || input.url || input.id)) || "";
+    const params = input && typeof input === "object" ? input : {};
     try {
         var hostMatch = /^https?:\/\/([^/?#]+)/i.exec(String(link || ""));
         if (hostMatch) MISSAV_SITE = "https://" + hostMatch[1].toLowerCase().replace(/^www\./, "");
@@ -1234,6 +1314,7 @@ async function loadDetail(link) {
 
         const videoId = extractVideoId(link);
         const videoCode = videoId.toUpperCase().replace('-CHINESE-SUBTITLE', '').replace('-UNCENSORED-LEAK', '');
+        const fallbackPoster = `https://d-surrit.mrstcdn.store/${videoId}/cover-n.jpg`;
 
         if (!response || !response.data || response.data.includes('Just a moment') || response.data.length < 50000) {
             return {
@@ -1242,8 +1323,8 @@ async function loadDetail(link) {
                 videoUrl: link,
                 title: `${videoCode}`,
                 description: `番号: ${videoCode}`,
-                posterPath: "",
-                backdropPath: `https://fourhoi.mrstcdn.store/${videoId}/cover-t.jpg`,
+                posterPath: fallbackPoster,
+                backdropPath: fallbackPoster,
                 mediaType: "movie",
                 duration: 0,
                 durationText: "",
@@ -1254,7 +1335,7 @@ async function loadDetail(link) {
         }
 
         const $ = Widget.html.load(response.data);
-        
+
         let title = $('meta[property="og:title"]').attr('content') || '';
         if (!title) {
             title = $('h1').first().text().trim();
@@ -1262,9 +1343,24 @@ async function loadDetail(link) {
         if (!title) {
             title = $('title').text().replace(/\s*-\s*MissAV.*$/i, '').trim();
         }
-        
-        let videoUrl = extractM3u8FromHtml(response.data);
 
+        // 海报：og:image（现在是 d-surrit.mrstcdn.store/<id>/cover-n.jpg）
+        let poster = $('meta[property="og:image"]').attr('content') || '';
+        if (!/^https?:\/\//i.test(poster)) poster = fallbackPoster;
+
+        // 简介：详情页 text-secondary 那几行（发行日期 / 番号 / 女优 / 类型 / 发行商…）
+        const metaLines = [];
+        $('div.text-secondary').each((index, element) => {
+            const line = String($(element).text() || '').replace(/\s+/g, ' ').trim();
+            if (line && line.length <= 200 && /发行日期|番號|番号|女优|女優|演员|类型|類型|片商|发行商|標籤|标签|系列|Release date|Code|Actress|Genre|Maker|Label/i.test(line)) metaLines.push(line);
+        });
+        const description = metaLines.length ? metaLines.join("\n") : `番号: ${videoCode}`;
+
+        // 线路：先解包 eval 脚本取全部清晰度（1.1.3 同款），失败再走老正则
+        const streams = extractMissAvStreams(response.data);
+        const picked = pickMissAvStream(streams, params.quality || "720p");
+        let videoUrl = picked ? picked.url : "";
+        if (!videoUrl) videoUrl = extractM3u8FromHtml(response.data);
         if (!videoUrl) {
             $('script').each((index, element) => {
                 const scriptContent = $(element).html() || "";
@@ -1275,7 +1371,7 @@ async function loadDetail(link) {
                 }
             });
         }
-        
+
         const headers = buildStreamHeaders(link);
         const playUrl = videoUrl || link;
         const useAppPlayer = !!videoUrl;
@@ -1284,9 +1380,9 @@ async function loadDetail(link) {
             type: "detail",
             videoUrl: playUrl,
             title: title || `${videoCode}`,
-            description: `番号: ${videoCode}`,
-            posterPath: "",
-            backdropPath: `https://fourhoi.mrstcdn.store/${videoId}/cover-t.jpg`,
+            description: description,
+            posterPath: poster,
+            backdropPath: poster,
             mediaType: "movie",
             duration: 0,
             durationText: "",
@@ -1298,19 +1394,19 @@ async function loadDetail(link) {
             customHeaders: headers,
             headers: headers
         };
-        
+
     } catch (error) {
         const videoId = extractVideoId(link);
         const videoCode = videoId.toUpperCase().replace('-CHINESE-SUBTITLE', '').replace('-UNCENSORED-LEAK', '');
-        
+        const fallbackPoster = `https://d-surrit.mrstcdn.store/${videoId}/cover-n.jpg`;
         return {
             id: link,
             type: "detail",
             videoUrl: link,
             title: `${videoCode}`,
             description: `番号: ${videoCode}`,
-            posterPath: "",
-            backdropPath: `https://fourhoi.mrstcdn.store/${videoId}/cover-t.jpg`,
+            posterPath: fallbackPoster,
+            backdropPath: fallbackPoster,
             mediaType: "movie",
             duration: 0,
             durationText: "",
