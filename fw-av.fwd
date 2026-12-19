@@ -1,7 +1,7 @@
 {
   "title": "AV",
   "description": "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 与四合一第三方模块（20 个组件）",
-  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/icon.png",
+  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/icon.png",
   "widgets": [
     {
       "id": "hyj1817.missav.home",
@@ -10,7 +10,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.4.0",
       "author": "𝓑𝓾𝓽𝓽𝓮𝓻𝓯𝓵𝔂",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/missav.js",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/missav.js",
       "type": "url"
     },
     {
@@ -20,7 +20,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.2.1",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/missav-resource.js",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/missav-resource.js",
       "type": "url"
     },
     {
@@ -30,7 +30,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.3.1",
       "author": "nibiru｜MakkaPakka｜蝴蝶（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/jable.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/jable.js"
     },
     {
       "id": "hyj1817.jable.resource",
@@ -39,7 +39,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/jable-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/jable-resource.js"
     },
     {
       "id": "hyj1817.xchina.home",
@@ -48,7 +48,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.3",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/xchina.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/xchina.js"
     },
     {
       "id": "hyj1817.xchina.resource",
@@ -57,7 +57,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/xchina-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/xchina-resource.js"
     },
     {
       "id": "hyj1817.avbebe.home",
@@ -66,7 +66,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/avbebe.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/avbebe.js"
     },
     {
       "id": "hyj1817.avbebe.resource",
@@ -75,7 +75,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/avbebe-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/avbebe-resource.js"
     },
     {
       "id": "hyj1817.supjav.webox",
@@ -84,7 +84,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/supjav-webox.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/supjav-webox.js"
     },
     {
       "id": "hyj1817.javday.home",
@@ -93,7 +93,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.2.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/javday.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/javday.js"
     },
     {
       "id": "hyj1817.porn91.home",
@@ -102,7 +102,7 @@
       "requiredVersion": "0.0.1",
       "version": "0.9.6",
       "author": "網路（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/porn91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/porn91.js"
     },
     {
       "id": "hyj1817.bitchlives.home",
@@ -111,7 +111,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.0.2",
       "author": "上游：VEUS（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/bitchlives.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/bitchlives.js"
     },
     {
       "id": "hyj1817.gua51.home",
@@ -120,7 +120,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.1.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/gua51.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/gua51.js"
     },
     {
       "id": "hyj1817.dsp91.home",
@@ -129,7 +129,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/dsp91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/dsp91.js"
     },
     {
       "id": "hyj1817.av91.home",
@@ -138,16 +138,16 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/av91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/av91.js"
     },
     {
       "id": "hyj1817.serifan.rex",
       "title": "涩里番",
       "description": "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/serifan.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/serifan.js"
     },
     {
       "id": "user.getav",
@@ -156,7 +156,7 @@
       "requiredVersion": "0.0.1",
       "version": "0.5.0",
       "author": "Tiamo",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/getav.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/getav.js"
     },
     {
       "id": "user.one",
@@ -165,7 +165,7 @@
       "requiredVersion": "0.0.1",
       "version": "2.2.0",
       "author": "YG",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/one.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/one.js"
     },
     {
       "id": "user.perverzija",
@@ -174,7 +174,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.2.0",
       "author": "Tiamo",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/perverzija.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/perverzija.js"
     },
     {
       "id": "user.supjav",
@@ -183,7 +183,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.3.0",
       "author": "Tiamo",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@64da9d4/widgets/supjav.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@135950d/widgets/supjav.js"
     }
   ]
 }
