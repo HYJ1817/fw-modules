@@ -5,7 +5,7 @@
 var WidgetMetadata = {
   id: "hyj1817.yeweiyang.rex",
   title: "夜未央",
-  version: "0.1.1",
+  version: "0.1.2",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "最新、热门、系列、搜索、详情与播放。直连站点公开接口，无需登录。",
@@ -47,6 +47,7 @@ var YWY_CDN = "https://s1.52ywy.com";
 var YWY_IMG = "https://miniapp2.52ywy.com/miniapp/";
 var YWY_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 var YWY_LINK = "ywy:";
+var YWY_BATCH = 6;
 
 function ywyErr(message) { return new Error("夜未央：" + message); }
 function ywyClean(value, max) {
@@ -127,22 +128,45 @@ async function ywyList(path) {
   var list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : (data && Array.isArray(data.list) ? data.list : []));
   return ywyItems(list);
 }
+async function ywyListPages(makePath, page) {
+  var pageNum = Number(ywyPage({ page: String(page == null ? "1" : page) }));
+  if (!(pageNum >= 1)) pageNum = 1;
+  var start = (pageNum - 1) * YWY_BATCH + 1;
+  var jobs = [];
+  for (var i = 0; i < YWY_BATCH; i++) {
+    (function (p) {
+      jobs.push(ywyGet(makePath(p)).then(function (data) {
+        if (Array.isArray(data)) return data;
+        if (data && Array.isArray(data.data)) return data.data;
+        if (data && Array.isArray(data.list)) return data.list;
+        return [];
+      }).catch(function () { return []; }));
+    })(start + i);
+  }
+  var results = await Promise.all(jobs), all = [];
+  for (var j = 0; j < results.length; j++) {
+    for (var k = 0; k < results[j].length; k++) all.push(results[j][k]);
+  }
+  return ywyItems(all);
+}
 async function loadLatest(params) {
-  return await ywyList("ywyminiappbot/getLatest?page=" + encodeURIComponent(ywyPage(params)));
+  return await ywyListPages(function (p) { return "ywyminiappbot/getLatest?page=" + p; }, ywyPage(params));
 }
 async function loadHot(params) {
   var period = String((params && params.period) || "week");
   if (period !== "week" && period !== "month") period = "week";
-  return await ywyList("player/getTopVideos?period=" + period + "&page=" + encodeURIComponent(ywyPage(params)));
+  return await ywyListPages(function (p) { return "player/getTopVideos?period=" + period + "&page=" + p; }, ywyPage(params));
 }
 async function loadSeries(params) {
-  return await ywyList("ywyminiappbot/series?page=" + encodeURIComponent(ywyPage(params)));
+  return await ywyListPages(function (p) { return "ywyminiappbot/series?page=" + p; }, ywyPage(params));
 }
 async function search(params) {
   params = params || {};
   var keyword = ywyClean(params.keyword, 80);
   if (!keyword) return [];
-  return await ywyList("ywyminiappbot/search?caption=" + encodeURIComponent(keyword) + "&page=" + encodeURIComponent(ywyPage(params)));
+  return await ywyListPages(function (p) {
+    return "ywyminiappbot/search?caption=" + encodeURIComponent(keyword) + "&page=" + p;
+  }, ywyPage(params));
 }
 async function ywyDetail(id) {
   var data = await ywyGet("ywyminiappbot/getVideoById?id=" + encodeURIComponent(id) + "&page=1");
