@@ -42,7 +42,7 @@ const GROUP_OUTPUTS = [
   {
     file: path.join(ROOT, "fw-av.fwd"),
     title: "AV",
-    description: "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 与四合一第三方模块（20 个组件）",
+    description: "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 / GetAV 原生接口与四合一第三方模块（20 个组件）",
     files: ["missav.js", "missav-resource.js", "jable.js", "jable-resource.js", "xchina.js", "xchina-resource.js", "avbebe.js", "avbebe-resource.js", "supjav-webox.js", "javday.js", "porn91.js", "bitchlives.js", "gua51.js", "dsp91.js", "av91.js", "serifan.js", "getav.js", "one.js", "perverzija.js", "supjav.js"],
   },
   {

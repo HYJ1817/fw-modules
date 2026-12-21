@@ -34,7 +34,7 @@ const MANIFESTS = [
 ];
 
 /** 第三方模块按上游原样分发：不套用本仓库的 multiSource / 反模式规范 */
-const THIRD_PARTY_FILES = new Set(['getav.js', 'one.js', 'perverzija.js', 'supjav.js']);
+const THIRD_PARTY_FILES = new Set(['one.js', 'perverzija.js', 'supjav.js']);
 
 const errors = [];
 const warnings = [];

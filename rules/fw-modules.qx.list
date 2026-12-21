@@ -44,6 +44,7 @@ host-suffix, myjav.tv, PROXY   ; XChina 播放 CDN
 host-suffix, avbebe.com, PROXY   ; Avbebe 站点
 host-suffix, 52cute.com, PROXY   ; Avbebe 播放 CDN
 host-suffix, getav.net, PROXY   ; GetAV 站点
+host-suffix, getav.co, PROXY   ; GetAV 原生接口（/api）
 host-suffix, worldstatic.com, PROXY   ; GetAV 静态资源
 host-suffix, perverzija.com, PROXY   ; Perverzija 站点
 host-suffix, xtremestream.xyz, PROXY   ; Perverzija 播放 CDN

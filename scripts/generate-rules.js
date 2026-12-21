@@ -68,6 +68,7 @@ const GROUPS = [
       { suffix: "avbebe.com", note: "Avbebe 站点" },
       { suffix: "52cute.com", note: "Avbebe 播放 CDN" },
       { suffix: "getav.net", note: "GetAV 站点" },
+      { suffix: "getav.co", note: "GetAV 原生接口（/api）" },
       { suffix: "worldstatic.com", note: "GetAV 静态资源" },
       { suffix: "perverzija.com", note: "Perverzija 站点" },
       { suffix: "xtremestream.xyz", note: "Perverzija 播放 CDN" },
