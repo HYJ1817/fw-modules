@@ -4,7 +4,7 @@
 var WidgetMetadata = {
   id: "hyj1817.yeweiyang.rex",
   title: "夜未央",
-  version: "0.1.0",
+  version: "0.1.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "最新、热门、系列、搜索、详情与播放。直连站点公开接口，无需登录。",
@@ -71,7 +71,7 @@ function ywyPage(params) {
   return /^[1-9][0-9]{0,6}$/.test(raw) ? raw : "1";
 }
 function ywyHeaders() {
-  return { "User-Agent": YWY_UA, "Referer": "https://www.52ywy.com/" };
+  return { "User-Agent": YWY_UA, "Referer": "https://www.52ywy.com/", "Accept": "application/json", "Accept-Encoding": "identity" };
 }
 async function ywyGet(path) {
   var response;

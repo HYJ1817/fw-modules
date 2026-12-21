@@ -22,7 +22,7 @@ vm.runInContext(source, sandbox, { filename: 'yeweiyang-rex.js', timeout: 3000 }
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.yeweiyang.rex');
-  assert.equal(meta.version, '0.1.0');
+  assert.equal(meta.version, '0.1.1');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
 
   const latest = await sandbox.loadLatest({ page: '1' });
