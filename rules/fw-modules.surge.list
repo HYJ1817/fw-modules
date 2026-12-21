@@ -1,110 +1,110 @@
 # fw-modules 站点域名 · Surge / Loon / Stash / Shadowrocket
 # 用法：作为规则集文件引用，或粘进 [Rule] 段
 #   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge.list
-# 策略名占位符 PROXY：换成你自己的策略组
+# 规则只含匹配类型与域名，不含策略组
 # 由 npm run generate:rules 生成，勿手改
 
 
 # ── 里番 / 动漫 ──
-DOMAIN-SUFFIX,hentaimama.io,PROXY
-DOMAIN-SUFFIX,hstream.moe,PROXY
-DOMAIN-SUFFIX,yinhentai.com,PROXY
-DOMAIN-SUFFIX,hanime.tv,PROXY
-DOMAIN-SUFFIX,htv-services.com,PROXY
-DOMAIN-SUFFIX,girigirilove.icu,PROXY
-DOMAIN-SUFFIX,girigirilove.com,PROXY
-DOMAIN-SUFFIX,girigirilove.top,PROXY
+DOMAIN-SUFFIX,hentaimama.io
+DOMAIN-SUFFIX,hstream.moe
+DOMAIN-SUFFIX,yinhentai.com
+DOMAIN-SUFFIX,hanime.tv
+DOMAIN-SUFFIX,htv-services.com
+DOMAIN-SUFFIX,girigirilove.icu
+DOMAIN-SUFFIX,girigirilove.com
+DOMAIN-SUFFIX,girigirilove.top
 
 # ── 短剧 ──
-DOMAIN-SUFFIX,huangguoai.com,PROXY
-DOMAIN-SUFFIX,huangguoai.ai,PROXY
-DOMAIN-SUFFIX,heitaodj.com,PROXY
-DOMAIN-SUFFIX,djqiepian.app,PROXY
+DOMAIN-SUFFIX,huangguoai.com
+DOMAIN-SUFFIX,huangguoai.ai
+DOMAIN-SUFFIX,heitaodj.com
+DOMAIN-SUFFIX,djqiepian.app
 
 # ── AV ──
-DOMAIN-SUFFIX,supjav.blog,PROXY
-DOMAIN-SUFFIX,supjav.com,PROXY
-DOMAIN-SUFFIX,upload18.org,PROXY
-DOMAIN-SUFFIX,upload18.cc,PROXY
-DOMAIN-SUFFIX,helvid.com,PROXY
-DOMAIN-SUFFIX,supremejav.com,PROXY
-DOMAIN-SUFFIX,streamtape.com,PROXY
-DOMAIN-SUFFIX,streamtape.net,PROXY
-DOMAIN-SUFFIX,missav.fans,PROXY
-DOMAIN-SUFFIX,missav.ws,PROXY
-DOMAIN-SUFFIX,missav.live,PROXY
-DOMAIN-SUFFIX,mrstcdn.store,PROXY
-DOMAIN-SUFFIX,fourhoi.com,PROXY
-DOMAIN-SUFFIX,surrit.com,PROXY
-DOMAIN-SUFFIX,jable.tv,PROXY
-DOMAIN-SUFFIX,fs1.app,PROXY
-DOMAIN-SUFFIX,xchina.co,PROXY
-DOMAIN-SUFFIX,xchina.download,PROXY
-DOMAIN-SUFFIX,myjav.tv,PROXY
-DOMAIN-SUFFIX,avbebe.com,PROXY
-DOMAIN-SUFFIX,52cute.com,PROXY
-DOMAIN-SUFFIX,getav.net,PROXY
-DOMAIN-SUFFIX,getav.co,PROXY
-DOMAIN-SUFFIX,worldstatic.com,PROXY
-DOMAIN-SUFFIX,tangxinvlog.pro,PROXY
-DOMAIN-SUFFIX,5gcdn.xyz,PROXY
-DOMAIN-SUFFIX,perverzija.com,PROXY
-DOMAIN-SUFFIX,xtremestream.xyz,PROXY
-DOMAIN-SUFFIX,wufazhuce.com,PROXY
-DOMAIN-SUFFIX,javday.app,PROXY
-DOMAIN-SUFFIX,javday.homes,PROXY
-DOMAIN-SUFFIX,91porn.com,PROXY
-DOMAIN-SUFFIX,killcovid2021.com,PROXY
-DOMAIN-SUFFIX,btc620.com,PROXY
-DOMAIN-SUFFIX,maiyoux.com,PROXY
-DOMAIN-SUFFIX,xn--ypzw80d.com,PROXY
-DOMAIN-SUFFIX,quanyuanhj.com,PROXY
-DOMAIN-SUFFIX,cdpebyuwy.cc,PROXY
-DOMAIN-SUFFIX,gphphyshf.cc,PROXY
-DOMAIN-SUFFIX,hfdqcn.cn,PROXY
-DOMAIN-SUFFIX,bustvg.cn,PROXY
-DOMAIN-SUFFIX,lmqtqhiho.cc,PROXY
-DOMAIN-SUFFIX,rnwupyqtu.cc,PROXY
-DOMAIN-SUFFIX,ksfwni.cn,PROXY
-DOMAIN-SUFFIX,api.2b37894.com,PROXY
-DOMAIN-SUFFIX,api.3459381.com,PROXY
-DOMAIN-SUFFIX,api.35a46dd.com,PROXY
-DOMAIN-SUFFIX,api.43b8477.com,PROXY
-DOMAIN-SUFFIX,api.5ce3771.com,PROXY
-DOMAIN-SUFFIX,api.61c76a0.com,PROXY
-DOMAIN-SUFFIX,api.632d809.com,PROXY
-DOMAIN-SUFFIX,api.em1oifd0.com,PROXY
-DOMAIN-SUFFIX,api.j7y675.com,PROXY
+DOMAIN-SUFFIX,supjav.blog
+DOMAIN-SUFFIX,supjav.com
+DOMAIN-SUFFIX,upload18.org
+DOMAIN-SUFFIX,upload18.cc
+DOMAIN-SUFFIX,helvid.com
+DOMAIN-SUFFIX,supremejav.com
+DOMAIN-SUFFIX,streamtape.com
+DOMAIN-SUFFIX,streamtape.net
+DOMAIN-SUFFIX,missav.fans
+DOMAIN-SUFFIX,missav.ws
+DOMAIN-SUFFIX,missav.live
+DOMAIN-SUFFIX,mrstcdn.store
+DOMAIN-SUFFIX,fourhoi.com
+DOMAIN-SUFFIX,surrit.com
+DOMAIN-SUFFIX,jable.tv
+DOMAIN-SUFFIX,fs1.app
+DOMAIN-SUFFIX,xchina.co
+DOMAIN-SUFFIX,xchina.download
+DOMAIN-SUFFIX,myjav.tv
+DOMAIN-SUFFIX,avbebe.com
+DOMAIN-SUFFIX,52cute.com
+DOMAIN-SUFFIX,getav.net
+DOMAIN-SUFFIX,getav.co
+DOMAIN-SUFFIX,worldstatic.com
+DOMAIN-SUFFIX,tangxinvlog.pro
+DOMAIN-SUFFIX,5gcdn.xyz
+DOMAIN-SUFFIX,perverzija.com
+DOMAIN-SUFFIX,xtremestream.xyz
+DOMAIN-SUFFIX,wufazhuce.com
+DOMAIN-SUFFIX,javday.app
+DOMAIN-SUFFIX,javday.homes
+DOMAIN-SUFFIX,91porn.com
+DOMAIN-SUFFIX,killcovid2021.com
+DOMAIN-SUFFIX,btc620.com
+DOMAIN-SUFFIX,maiyoux.com
+DOMAIN-SUFFIX,xn--ypzw80d.com
+DOMAIN-SUFFIX,quanyuanhj.com
+DOMAIN-SUFFIX,cdpebyuwy.cc
+DOMAIN-SUFFIX,gphphyshf.cc
+DOMAIN-SUFFIX,hfdqcn.cn
+DOMAIN-SUFFIX,bustvg.cn
+DOMAIN-SUFFIX,lmqtqhiho.cc
+DOMAIN-SUFFIX,rnwupyqtu.cc
+DOMAIN-SUFFIX,ksfwni.cn
+DOMAIN-SUFFIX,api.2b37894.com
+DOMAIN-SUFFIX,api.3459381.com
+DOMAIN-SUFFIX,api.35a46dd.com
+DOMAIN-SUFFIX,api.43b8477.com
+DOMAIN-SUFFIX,api.5ce3771.com
+DOMAIN-SUFFIX,api.61c76a0.com
+DOMAIN-SUFFIX,api.632d809.com
+DOMAIN-SUFFIX,api.em1oifd0.com
+DOMAIN-SUFFIX,api.j7y675.com
 
 # ── 涩里番 ──
-DOMAIN-SUFFIX,dvfu3r1d1g0kn.cloudfront.net,PROXY
-DOMAIN-SUFFIX,d1qckjkcf9igu5.cloudfront.net,PROXY
-DOMAIN-SUFFIX,xqzrsn.cn,PROXY
-DOMAIN-SUFFIX,zptaev.cn,PROXY
+DOMAIN-SUFFIX,dvfu3r1d1g0kn.cloudfront.net
+DOMAIN-SUFFIX,d1qckjkcf9igu5.cloudfront.net
+DOMAIN-SUFFIX,xqzrsn.cn
+DOMAIN-SUFFIX,zptaev.cn
 
 # ── 足控社 ──
-DOMAIN-SUFFIX,zks03.cc,PROXY
-DOMAIN-SUFFIX,zks01.cc,PROXY
-DOMAIN-SUFFIX,zks02.cc,PROXY
-DOMAIN-SUFFIX,zksimg.xyz,PROXY
-DOMAIN-SUFFIX,zkscdn.com,PROXY
-DOMAIN-SUFFIX,bananami.xyz,PROXY
-DOMAIN-SUFFIX,grapefruitmac.xyz,PROXY
-DOMAIN-SUFFIX,orangeni.xyz,PROXY
-DOMAIN-SUFFIX,lemonmax.xyz,PROXY
-DOMAIN-SUFFIX,pomeloplus.xyz,PROXY
-DOMAIN-SUFFIX,504832.xyz,PROXY
+DOMAIN-SUFFIX,zks03.cc
+DOMAIN-SUFFIX,zks01.cc
+DOMAIN-SUFFIX,zks02.cc
+DOMAIN-SUFFIX,zksimg.xyz
+DOMAIN-SUFFIX,zkscdn.com
+DOMAIN-SUFFIX,bananami.xyz
+DOMAIN-SUFFIX,grapefruitmac.xyz
+DOMAIN-SUFFIX,orangeni.xyz
+DOMAIN-SUFFIX,lemonmax.xyz
+DOMAIN-SUFFIX,pomeloplus.xyz
+DOMAIN-SUFFIX,504832.xyz
 
 # ── 夜未央 ──
 DOMAIN-SUFFIX,52ywy.com
 
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
-DOMAIN-KEYWORD,mfpt8g.com,PROXY
-DOMAIN-KEYWORD,hkq57tt.com,PROXY
-DOMAIN-KEYWORD,2u7qzt7.com,PROXY
-DOMAIN-KEYWORD,s7n7ue8.com,PROXY
-DOMAIN-KEYWORD,upmf83.com,PROXY
+DOMAIN-KEYWORD,mfpt8g.com
+DOMAIN-KEYWORD,hkq57tt.com
+DOMAIN-KEYWORD,2u7qzt7.com
+DOMAIN-KEYWORD,s7n7ue8.com
+DOMAIN-KEYWORD,upmf83.com
 
 # ── 影视 ──
-DOMAIN-SUFFIX,4kvm.net,PROXY
-DOMAIN-SUFFIX,jyzyapi.com,PROXY
+DOMAIN-SUFFIX,4kvm.net
+DOMAIN-SUFFIX,jyzyapi.com

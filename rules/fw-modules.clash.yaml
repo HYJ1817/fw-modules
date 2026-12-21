@@ -8,7 +8,7 @@
 #       path: ./rules/fw-modules.yaml
 #       interval: 86400
 #   rules:
-#     - RULE-SET,fw-modules,PROXY
+#     - RULE-SET,fw-modules,<策略组>
 # 由 npm run generate:rules 生成，勿手改
 payload:
 

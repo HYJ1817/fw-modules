@@ -9,7 +9,7 @@
  * 域名按内容分组整理，并在注释里标明归属模块。改完 widget 或换域名后跑：
  *   npm run generate:rules
  *
- * 策略名用占位符 PROXY：QX 里换成自己的策略组（例如 Emby），Clash 在 RULE-SET 那行指定。
+ * 规则只输出匹配类型与域名，不包含策略组；在客户端的规则集引用处自行选择策略组。
  */
 
 const fs = require("fs");
@@ -17,7 +17,6 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT_DIR = path.join(ROOT, "rules");
-const POLICY = "PROXY";
 
 /** 分组 -> 域名（含注释说明）。key 是分组标题，值里 suffix 是域名后缀，note 是归属说明。 */
 const GROUPS = [
@@ -166,19 +165,19 @@ function collect() {
 
 function qxLine(entry) {
   const kind = entry.keyword ? "host-keyword" : "host-suffix";
-  return entry.noPolicy ? `${kind}, ${entry.suffix}` : `${kind}, ${entry.suffix}, ${POLICY}`;
+  return `${kind}, ${entry.suffix}`;
 }
 function surgeLine(entry) {
   const kind = entry.keyword ? "DOMAIN-KEYWORD" : "DOMAIN-SUFFIX";
-  return entry.noPolicy ? `${kind},${entry.suffix}` : `${kind},${entry.suffix},${POLICY}`;
+  return `${kind},${entry.suffix}`;
 }
 
 function buildQx(entries) {
   const lines = [
     "# fw-modules 站点域名 · Quantumult X",
-    "# 用法：把本文件放进 [filter_local]，或作为 filter_remote 引用",
+    "# 用法：作为 filter_remote 引用，在引用处自行选择策略组",
     "#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list",
-    `# 策略名占位符 ${POLICY}：换成你自己的策略组（例如 Emby）`,
+    "# 规则只含匹配类型与域名，不含策略组",
     "# 由 npm run generate:rules 生成，勿手改",
     "",
   ];
@@ -198,7 +197,7 @@ function buildSurge(entries) {
     "# fw-modules 站点域名 · Surge / Loon / Stash / Shadowrocket",
     "# 用法：作为规则集文件引用，或粘进 [Rule] 段",
     "#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge.list",
-    `# 策略名占位符 ${POLICY}：换成你自己的策略组`,
+    "# 规则只含匹配类型与域名，不含策略组",
     "# 由 npm run generate:rules 生成，勿手改",
     "",
   ];
@@ -225,7 +224,7 @@ function buildClash(entries) {
     "#       path: ./rules/fw-modules.yaml",
     "#       interval: 86400",
     "#   rules:",
-    "#     - RULE-SET,fw-modules,PROXY",
+    "#     - RULE-SET,fw-modules,<策略组>",
     "# 由 npm run generate:rules 生成，勿手改",
     "payload:",
   ];
@@ -253,7 +252,7 @@ function main() {
     fs.writeFileSync(path.join(OUT_DIR, name), content);
     console.log(`✓ rules/${name}  ${content.split("\n").length - 1} 行`);
   }
-  console.log(`  域名 ${entries.size} 个，分 ${GROUPS.length} 组，策略占位符 ${POLICY}`);
+  console.log(`  域名 ${entries.size} 个，分 ${GROUPS.length} 组，不含策略组`);
 }
 
 main();
