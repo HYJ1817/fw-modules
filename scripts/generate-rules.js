@@ -70,6 +70,8 @@ const GROUPS = [
       { suffix: "getav.net", note: "GetAV 站点" },
       { suffix: "getav.co", note: "GetAV 原生接口（/api）" },
       { suffix: "worldstatic.com", note: "GetAV 静态资源" },
+      { suffix: "tangxinvlog.pro", note: "糖心 Vlog 站点与索引" },
+      { suffix: "5gcdn.xyz", note: "糖心 Vlog 封面与 HLS CDN" },
       { suffix: "perverzija.com", note: "Perverzija 站点" },
       { suffix: "xtremestream.xyz", note: "Perverzija 播放 CDN" },
       { suffix: "wufazhuce.com", note: "ONE 一个官方站" },

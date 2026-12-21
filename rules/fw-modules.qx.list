@@ -46,6 +46,8 @@ host-suffix, 52cute.com, PROXY   ; Avbebe 播放 CDN
 host-suffix, getav.net, PROXY   ; GetAV 站点
 host-suffix, getav.co, PROXY   ; GetAV 原生接口（/api）
 host-suffix, worldstatic.com, PROXY   ; GetAV 静态资源
+host-suffix, tangxinvlog.pro, PROXY   ; 糖心 Vlog 站点与索引
+host-suffix, 5gcdn.xyz, PROXY   ; 糖心 Vlog 封面与 HLS CDN
 host-suffix, perverzija.com, PROXY   ; Perverzija 站点
 host-suffix, xtremestream.xyz, PROXY   ; Perverzija 播放 CDN
 host-suffix, wufazhuce.com, PROXY   ; ONE 一个官方站

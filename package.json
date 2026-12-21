@@ -12,7 +12,7 @@
     "check:rules": "node scripts/check-rules.js",
     "test": "node tests/widgets.test.js",
     "test:maccms": "node tests/maccms.test.js",
-    "verify:fast": "npm run build:maccms && npm run build:huangguo && npm run build:supjav-webox && npm run build:girigiri && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:gua51 && npm run test:dsp91 && npm run test:av91 && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run test:getav && npm run test:serifan && npm run check:manifests && npm run check:rules",
+    "verify:fast": "npm run build:maccms && npm run build:huangguo && npm run build:supjav-webox && npm run build:girigiri && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:gua51 && npm run test:dsp91 && npm run test:av91 && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run test:getav && npm run test:tangxin && npm run test:serifan && npm run check:manifests && npm run check:rules",
     "verify": "npm run verify:fast && npm test",
     "test:maccms:live": "node tests/maccms-live.test.js",
     "test:4kvm:live": "node tests/4kvm-live.test.js",
@@ -55,7 +55,8 @@
     "test:av91": "node tests/av91.test.js",
     "build:serifan": "node scripts/build-serifan.js",
     "test:serifan": "node rex/serifan/serifan-rex.test.js",
-    "test:getav": "node tests/getav.test.js"
+    "test:getav": "node tests/getav.test.js",
+    "test:tangxin": "node tests/tangxin.test.js"
   },
   "devDependencies": {
     "jquery": "^4.1.0",
