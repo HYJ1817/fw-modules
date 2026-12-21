@@ -127,6 +127,12 @@ const GROUPS = [
     ],
   },
   {
+    title: "夜未央",
+    items: [
+      { suffix: "52ywy.com", note: "夜未央主站、API（miniapp2.）与播放 CDN（s1.）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [

@@ -95,6 +95,9 @@ host-suffix, lemonmax.xyz, PROXY   ; 足控社 API 备用（stream.）
 host-suffix, pomeloplus.xyz, PROXY   ; 足控社 API 备用（doc.）
 host-suffix, 504832.xyz, PROXY   ; 足控社图标与静态图（aip1.）
 
+# ── 夜未央 ──
+host-suffix, 52ywy.com, PROXY   ; 夜未央主站、API（miniapp2.）与播放 CDN（s1.）
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 host-keyword, mfpt8g.com, PROXY   ; ONE 后端 API（随机前缀）
 host-keyword, hkq57tt.com, PROXY   ; ONE 图床
