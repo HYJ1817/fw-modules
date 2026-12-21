@@ -128,6 +128,7 @@ const GROUPS = [
   },
   {
     title: "夜未央",
+    noPolicy: true,
     items: [
       { suffix: "52ywy.com", note: "夜未央主站、API（miniapp2.）与播放 CDN（s1.）" },
     ],
@@ -157,7 +158,7 @@ function collect() {
   for (const group of GROUPS) {
     for (const item of group.items) {
       if (seen.has(item.suffix)) continue;
-      seen.set(item.suffix, { ...item, group: group.title, keyword: !!group.keyword });
+      seen.set(item.suffix, { ...item, group: group.title, keyword: !!group.keyword, noPolicy: !!group.noPolicy });
     }
   }
   return seen;
@@ -165,11 +166,11 @@ function collect() {
 
 function qxLine(entry) {
   const kind = entry.keyword ? "host-keyword" : "host-suffix";
-  return `${kind}, ${entry.suffix}, ${POLICY}`;
+  return entry.noPolicy ? `${kind}, ${entry.suffix}` : `${kind}, ${entry.suffix}, ${POLICY}`;
 }
 function surgeLine(entry) {
   const kind = entry.keyword ? "DOMAIN-KEYWORD" : "DOMAIN-SUFFIX";
-  return `${kind},${entry.suffix},${POLICY}`;
+  return entry.noPolicy ? `${kind},${entry.suffix}` : `${kind},${entry.suffix},${POLICY}`;
 }
 
 function buildQx(entries) {

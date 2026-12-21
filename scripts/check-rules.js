@@ -41,7 +41,8 @@ function rules() {
   const text = fs.readFileSync(RULES, "utf8");
   const list = [];
   for (const line of text.split("\n")) {
-    const match = /^(host-suffix|host-keyword),\s*([^,]+),/.exec(line.trim());
+    const clean = line.split(";")[0].trim();
+    const match = /^(host-suffix|host-keyword),\s*([^,]+)(?:,|$)/.exec(clean);
     if (match) list.push({ kind: match[1], value: match[2].trim().toLowerCase() });
   }
   return list;
