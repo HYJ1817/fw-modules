@@ -79,7 +79,7 @@ rules:
 | --- | --- | --- | --- |
 | 里番 | `fw-hentai.fwd` | 9 | Hentaimama / HStream / YinHentai / Hanime（各含首页 + 播放源）+ girigiri 动漫 |
 | 短剧 | `fw-drama.fwd` | 3 | 黄果短剧 / 黑桃短剧 |
-| AV | `fw-av.fwd` | 19 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV + 四合一第三方四个 |
+| AV | `fw-av.fwd` | 21 | MissAV / Jable / XChina / Avbebe / SupJav 新版 / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 / 糖心 Vlog（站点直连）/ GetAV（原生接口版）+ 四合一第三方三个 |
 | 影视 | `fw-movie.fwd` | 2 | 4KVM 播放源 / 苹果CMS 聚合源 |
 
 **订阅地址（推荐 raw，5 分钟内生效）**
@@ -170,6 +170,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | 91短视频 | 首页 + 资源 | `widgets/dsp91.js` | WeBox 插件移植：加密 PWA 接口（AES-256-CFB128 信封），推荐 / 13 个分类 / 短剧 / 搜索 / 详情 / HLS；封面 AES-128-CBC 纯 JS 解密 |
 | 91AV | 首页 + 资源 | `widgets/av91.js` | WeBox 插件移植：加密 PWA 接口（AES-256-CBC 信封），14 个分类 / 搜索 / 详情 / HLS；封面 AES-128-CBC 纯 JS 解密 |
 | SupJav 新版 | 首页 + 资源 | `widgets/supjav-webox.js` | WeBox 插件移植：多镜像、语言目录、embed 接口探测、packer 解包、广告过滤 |
+| 糖心 Vlog | 首页（内联播放） | `widgets/tangxin.js` | 直连 `tangxinvlog.pro`：全部作品、7 个题材分类、24 位博主、关键词搜索、详情与 HLS；不需要 QX 桥接，起播带 UA + Referer（CDN 校验 Referer） |
+| GetAV | 首页（内联播放） | `widgets/getav.js` | 走站点原生 JSON 接口（`/api/movies`、`/api/search`）：日/周/月热门、最新、新片、字幕、有码、无码、4K、AI 去码与多画质 HLS；起播统一带浏览器 UA（CDN 拒 okhttp） |
 
 > **分类是按实测可播放比例挑的**：Avbebe 里 aiovg 播放器的源（`cdn2020.com`，实测无条件 451）
 > 与 turbonewvid（域名已失效）对应的分类不收录，硬加只会得到点进去播不了的条目。
@@ -194,7 +196,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `porn91.js` | 0.9.6 | `bitchlives.js` | 1.0.2 |
 | `gua51.js` | 1.1.0 | `dsp91.js` | 1.0.1 |
 | `av91.js` | 1.0.1 | | |
-| `getav.js` | 0.5.0 | `one.js` | 2.2.0 |
+| `getav.js` | 1.0.0 | `one.js` | 2.2.0 |
+| `tangxin.js` | 1.0.0 | `serifan.js` | 0.1.4 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
 | `yinhentai.js` | 1.1.0 | `yinhentai-resource.js` | 1.2.0 |
@@ -209,6 +212,8 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 
 ### 最近变更
 
+- **`tangxin.js` 1.0.0**：新增糖心 Vlog 的 Forward 版，和已有的 `rex/tangxin`（Rex + QX 桥接）是两条独立链路。这版直接读站点公开的 `search-index.json`（1772 条，含博主、标签、时长、封面 ID 与简介），不再经第三方转发，也不需要 MITM 与证书。模块：全部作品、7 个题材分类、24 位博主、关键词搜索；详情解析作品页的 `video#player`，线路是 `t.5gcdn.xyz` 上的标准 HLS（AES-128）。注意该 CDN 对 m3u8 校验 Referer，不带 Referer 直接 403，所以起播统一带 UA + Referer + Origin。封面单张约 500KB（一页 30 条约 15MB），参数里可选关闭。实测最新 30 / 丝袜分类 30 / Nana 30 / 搜索命中 / 详情与 m3u8 全通。
+- **`getav.js` 1.0.0**：从 WeBox 官方插件 GetAV 1.0.2 移植，换掉原来那套抓 RSC/HTML 的写法。原写法的站点 `getav.net` 已被 Cloudflare 拦（实测 403），列表与搜索整条链路都不通；新写法直接调原生 JSON 接口，并补上站点现在才有的分类：日/周/月热门（`sortBy=daily|weekly|monthly`）、有码、AI 去码、精校字幕。详情改为解析 `/api/movies/{id}`：剧情、女优（`shareName` 中文名）、类型、评分、时长、预览片，线路按分辨率排序、同分辨率下 AI 去码优先，并去掉了 `streamtape` 源。实测：最新 30 / 今日热门 30 / 精校字幕 30 / 番号搜索命中 / 详情 4 条线路，起播地址带浏览器 UA 与 Referer（该 CDN 拒绝 `okhttp` 一类 UA，不带就 403）。
 - **`missav.js` 1.4.0**：对照 WeBox 官方插件 MissAV 1.1.3 的解析做了升级。三处老写法已失效，这次一并修掉：
   1. **封面**：旧的 `fourhoi.mrstcdn.store/<id>/cover-t.jpg` 已超时、`fourhoi.com` 403；现在直接取列表页
      `<img data-src>` 的真实地址（`d-surrit.mrstcdn.store/<id>/cover-t.jpg`），详情页海报取 `og:image`

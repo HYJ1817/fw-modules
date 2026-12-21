@@ -1,15 +1,43 @@
-// Rex 模块：GetAV（getav.net）
-// 列表 / 搜索 / 播放。播放地址来自影片页 RSC 数据里的 videoSources（HLS，伪装成 index.txt）
+// GetAV（getav.co 原生接口版）
+// 列表 / 搜索 / 详情 / 多画质 HLS 线路。数据来自站点 JSON API（/api/movies、/api/search），
+// 不再依赖被 Cloudflare 拦下的 HTML/RSC 页面；播放地址是 AES-128 标准加密的 HLS，
+// 由播放器原生解密，但 CDN 会拒绝 okhttp 一类 UA，因此起播时统一带上浏览器 UA 与 Referer。
 WidgetMetadata = {
   id: "user.getav",
   title: "GetAV",
-  description: "GetAV 最新、热门、字幕、无码、4K 列表和番号搜索",
-  author: "Tiamo",
+  description: "GetAV 原生接口：热门 / 最新 / 有码 / 无码 / 4K / 字幕 / AI 去码列表，番号搜索与多画质线路",
+  author: "HYJ1817（WeBox 插件移植）",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
-  site: "https://getav.net",
-  version: "0.5.0",
+  site: "https://getav.co",
+  version: "1.0.0",
   requiredVersion: "0.0.1",
-  detailCacheDuration: 30,
+  detailCacheDuration: 60,
+  globalParams: [
+    {
+      name: "multiSource",
+      title: "是否启用聚合搜索",
+      type: "enumeration",
+      value: "enabled",
+      enumOptions: [
+        { title: "启用", value: "enabled" },
+        { title: "禁用", value: "disabled" },
+      ],
+    },
+    {
+      name: "quality",
+      title: "画质偏好",
+      type: "enumeration",
+      value: "auto",
+      enumOptions: [
+        { title: "自动（最高可用）", value: "auto" },
+        { title: "4K", value: "4k" },
+        { title: "1080P", value: "1080p" },
+        { title: "720P", value: "720p" },
+        { title: "480P", value: "480p" },
+        { title: "240P", value: "240p" },
+      ],
+    },
+  ],
   search: {
     title: "GetAV",
     functionName: "searchVideos",
@@ -43,26 +71,36 @@ WidgetMetadata = {
     {
       id: "user.getav.latest",
       title: "最新",
-      description: "GetAV 最新",
+      description: "GetAV 最新收录",
       requiresWebView: false,
       type: "video",
       cacheDuration: 120,
       functionName: "loadList",
       params: [
-        { name: "category", title: "分类", type: "constant", value: "latest?sort=uploadDate" },
+        { name: "category", title: "分类", type: "constant", value: "latest" },
         { name: "page", title: "页码", type: "page" },
       ],
     },
     {
       id: "user.getav.hot",
       title: "热门",
-      description: "GetAV 热门",
+      description: "GetAV 日 / 周 / 月热门",
       requiresWebView: false,
       type: "video",
       cacheDuration: 120,
-      functionName: "loadList",
+      functionName: "loadHot",
       params: [
-        { name: "category", title: "分类", type: "constant", value: "hot" },
+        {
+          name: "period",
+          title: "热度周期",
+          type: "enumeration",
+          value: "daily",
+          enumOptions: [
+            { title: "今日热门", value: "daily" },
+            { title: "本周热门", value: "weekly" },
+            { title: "本月热门", value: "monthly" },
+          ],
+        },
         { name: "page", title: "页码", type: "page" },
       ],
     },
@@ -89,6 +127,16 @@ WidgetMetadata = {
       functionName: "loadList",
       params: [
         { name: "category", title: "分类", type: "constant", value: "subtitle" },
+        {
+          name: "subtitleType",
+          title: "字幕类型",
+          type: "enumeration",
+          value: "",
+          enumOptions: [
+            { title: "全部", value: "" },
+            { title: "精校字幕", value: "refined" },
+          ],
+        },
         { name: "page", title: "页码", type: "page" },
       ],
     },
@@ -106,9 +154,22 @@ WidgetMetadata = {
       ],
     },
     {
+      id: "user.getav.censored",
+      title: "有码影片",
+      description: "GetAV 有码影片",
+      requiresWebView: false,
+      type: "video",
+      cacheDuration: 120,
+      functionName: "loadList",
+      params: [
+        { name: "category", title: "分类", type: "constant", value: "censored" },
+        { name: "page", title: "页码", type: "page" },
+      ],
+    },
+    {
       id: "user.getav.4k",
       title: "4K",
-      description: "GetAV 4K",
+      description: "GetAV 4K 影片",
       requiresWebView: false,
       type: "video",
       cacheDuration: 120,
@@ -118,260 +179,390 @@ WidgetMetadata = {
         { name: "page", title: "页码", type: "page" },
       ],
     },
+    {
+      id: "user.getav.ai",
+      title: "AI 去码",
+      description: "GetAV AI 去码影片",
+      requiresWebView: false,
+      type: "video",
+      cacheDuration: 120,
+      functionName: "loadList",
+      params: [
+        { name: "category", title: "分类", type: "constant", value: "ai" },
+        { name: "page", title: "页码", type: "page" },
+      ],
+    },
   ],
 };
 
-var BASE = "https://getav.net";
+var BASE = "https://getav.co";
+var API = BASE + "/api";
 var IMG = "https://static.worldstatic.com";
 var UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
-var CODE_RE = /^[A-Z0-9]+(?:-[A-Z0-9]+)+$/;
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var PAGE_LIMIT = 30;
 
-function headers(rsc) {
-  var h = {
+function headers(kind) {
+  return {
     "User-Agent": UA,
+    Accept:
+      kind === "html"
+        ? "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        : "application/json, text/plain, */*",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
     Referer: BASE + "/zh",
-    "Accept-Language": "zh-CN,zh;q=0.9",
   };
-  if (rsc) h["RSC"] = "1";
-  return h;
 }
 
-async function getText(url, rsc) {
-  var resp = await Widget.http.get(url, { headers: headers(rsc) });
-  var d = resp && resp.data;
-  return typeof d === "string" ? d : JSON.stringify(d || "");
+async function getJson(path, query) {
+  var qs = [];
+  if (query) {
+    for (var key in query) {
+      if (!Object.prototype.hasOwnProperty.call(query, key)) continue;
+      var value = query[key];
+      if (value === undefined || value === null || value === "") continue;
+      qs.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(value)));
+    }
+  }
+  var url = API + path + (qs.length ? "?" + qs.join("&") : "");
+  var response = await Widget.http.get(url, { headers: headers("json"), timeout: 15000 });
+  var status = response && response.status;
+  if (status === 404) throw new Error("GetAV 接口或内容不存在");
+  if (status === 429) throw new Error("GetAV 请求过于频繁，请稍后再试");
+  if (status && (status < 200 || status >= 300)) throw new Error("GetAV 接口返回 HTTP " + status);
+  var data = response && response.data;
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch (error) {
+      throw new Error("GetAV 接口返回了非 JSON 内容");
+    }
+  }
+  if (!data || data.success === false) {
+    var info = data && (data.error || data.message);
+    var text = info && (info.message || info);
+    if (/未登录|unauthorized/i.test(String(text || ""))) throw new Error("GetAV 需要登录");
+    throw new Error("GetAV 接口返回错误：" + String(text || "未知错误").slice(0, 120));
+  }
+  if (!data.data || typeof data.data !== "object") throw new Error("GetAV 接口缺少数据对象");
+  return data.data;
 }
 
-// 有些内容是放在 HTML 里转义过的 JSON，统一反转义
-function normalize(t) {
-  return String(t || "")
-    .replace(/\\"/g, '"')
-    .replace(/\\\//g, "/")
-    .replace(/\\u0026/g, "&");
+function absImage(url) {
+  var value = String(url || "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  return IMG + (value.charAt(0) === "/" ? "" : "/") + value;
 }
 
-function abs(u) {
-  if (!u) return "";
-  if (/^https?:\/\//i.test(u)) return u;
-  if (u.indexOf("//") === 0) return "https:" + u;
-  return IMG + (u.charAt(0) === "/" ? "" : "/") + u;
-}
-
-// GetAV 的封面现在大多是 AVIF（搜索页尤其多），Rex 的图片管线对 AVIF 不稳，
-// 统一转成 JPEG 再交给播放器。wsrv.nl 是免费图床代理，支持 AVIF -> JPEG 转码。
-var IMG_PROXY = "https://wsrv.nl/?url=";
-var AVIF_RE = /\.avif(\?|#|$)/i;
-
-function jpegCover(url) {
+// 封面现在统一由 static.worldstatic.com 提供；历史数据里偶有 AVIF，交给 wsrv 转 JPEG
+function coverOf(movie) {
+  var raw = (movie && (movie.localImg || movie.img || movie.posterUrl)) || "";
+  var url = absImage(raw);
   if (!url) return "";
-  if (!AVIF_RE.test(url)) return url;
-  return IMG_PROXY + encodeURIComponent(url) + "&output=jpg&w=600";
+  if (/\.avif(\?|#|$)/i.test(url)) {
+    return "https://wsrv.nl/?url=" + encodeURIComponent(url) + "&output=jpg&w=600";
+  }
+  return url;
 }
 
-// 一次把 Rex 认识的所有封面字段填满：列表卡片、详情页、搜索卡片用的键名不一样
 function withImages(item, url) {
   if (!url) return item;
   item.coverUrl = url;
-  item.posterUrl = url;
-  item.posterURL = url;
-  item.posterurl = url;
-  item.poster_url = url;
   item.posterPath = url;
-  item.poster_path = url;
   item.backdropPath = url;
-  item.backdropPaths = [url];
-  item.thumbnailUrl = url;
-  item.imageUrl = url;
   item.detailPoster = url;
-  item.detailPosterUrl = url;
-  item.detailPosterURL = url;
-  item.detail_poster = url;
-  item.detail_poster_path = url;
+  item.thumbnailUrl = url;
   return item;
 }
 
-function pick(chunk, re) {
-  var m = chunk.match(re);
-  return m ? m[1] : "";
+function durationTextOf(movie) {
+  var text = String((movie && movie.durationFormatted) || "").replace(/\.\d+$/, "");
+  if (text) return text;
+  var seconds = parseInt((movie && (movie.durationSeconds || movie.videoLength)) || "0", 10);
+  if (!seconds) return "";
+  var hours = Math.floor(seconds / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var rest = seconds % 60;
+  var pad = function (n) {
+    return n < 10 ? "0" + n : String(n);
+  };
+  return (hours ? pad(hours) + ":" : "") + pad(minutes) + ":" + pad(rest);
 }
 
-function decodeStr(s) {
-  try {
-    return JSON.parse('"' + s + '"');
-  } catch (e) {
-    return s;
-  }
+function titleOf(movie) {
+  var code = String((movie && movie.id) || "").toUpperCase();
+  var title = String((movie && movie.title) || "").trim();
+  if (!code) return title;
+  return title.toUpperCase().indexOf(code) === 0 ? title : code + " " + title;
 }
 
-// 从 RSC / HTML 里抽出影片卡片
-function parseCards(text) {
-  var t = normalize(text);
-  var re = /\{"id":"([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)","title":"((?:[^"\\]|\\.)*)"/g;
-  var hits = [];
-  var m;
-  while ((m = re.exec(t))) hits.push({ idx: m.index, id: m[1].toUpperCase(), title: decodeStr(m[2]) });
-  var seen = {};
+function summaryOf(movie) {
+  var bits = [];
+  var date = String((movie && movie.date) || "").slice(0, 10);
+  if (date) bits.push(date);
+  var views = parseInt((movie && (movie.views || movie.viewCount)) || "0", 10);
+  if (views > 0) bits.push((views >= 10000 ? (views / 10000).toFixed(1).replace(/\.0$/, "") + "万" : views) + "观看");
+  var subtitles = Array.isArray(movie && movie.subtitles) ? movie.subtitles.length : 0;
+  if (subtitles > 0) bits.push(subtitles + " 字幕");
+  var rating = Number(movie && movie.rating);
+  if (Number.isFinite(rating) && rating > 0) bits.push("评分 " + rating.toFixed(1));
+  return bits.join(" · ");
+}
+
+function toItem(movie) {
+  if (!movie || typeof movie !== "object") return null;
+  var code = String(movie.id || "").trim();
+  if (!code) return null;
+  var title = titleOf(movie);
+  if (!title) return null;
+  var item = {
+    id: code,
+    type: "url",
+    mediaType: "movie",
+    title: title,
+    link: BASE + "/zh/videos/" + code.toLowerCase(),
+    description: summaryOf(movie) || title,
+  };
+  var poster = coverOf(movie);
+  if (poster) withImages(item, poster);
+  var releaseDate = String(movie.date || "").slice(0, 10);
+  if (releaseDate) item.releaseDate = releaseDate;
+  var duration = parseInt(movie.durationSeconds || movie.videoLength || "0", 10);
+  if (duration > 0) item.duration = duration;
+  var durationText = durationTextOf(movie);
+  if (durationText) item.durationText = durationText;
+  var rating = Number(movie.rating);
+  if (Number.isFinite(rating) && rating > 0) item.rating = rating.toFixed(1);
+  var preview = absImage(movie.previewVideoUrl);
+  if (preview) item.previewUrl = preview;
+  return item;
+}
+
+function toItems(movies) {
   var items = [];
-  for (var i = 0; i < hits.length; i++) {
-    var h = hits[i];
-    if (!CODE_RE.test(h.id) || seen[h.id]) continue;
-    var chunk = t.slice(h.idx, i + 1 < hits.length ? hits[i + 1].idx : h.idx + 4000);
-    seen[h.id] = true;
-    var cover =
-      pick(chunk, /"localImg":"([^"]+)"/) ||
-      pick(chunk, /"img":"((?:https?:)?\/\/[^"]+|\/images\/cover\/[^"]+)"/) ||
-      pick(chunk, /"(https?:\/\/[^"]*\/images\/cover\/[^"]+)"/) ||
-      pick(chunk, /"(\/images\/cover\/[^"]+)"/) ||
-      pick(chunk, /"(?:cover|coverUrl|thumbnail|poster|image)":"([^"]+)"/);
-    var dur = parseInt(pick(chunk, /"durationSeconds":(\d+)/) || "0", 10);
-    var durText = pick(chunk, /"durationFormatted":"([^".]+)/);
-    var preview = pick(chunk, /"previewM3u8Path":"([^"]+)"/);
-    var release = pick(chunk, /"releaseDate":"\$?D?(\d{4}-\d{2}-\d{2})/);
-    var title = h.title.indexOf(h.id) === 0 ? h.title : h.id + " " + h.title;
-    var item = {
-      id: BASE + "/zh/videos/" + h.id.toLowerCase(),
-      type: "url",
-      mediaType: "movie",
-      title: title,
-      link: BASE + "/zh/videos/" + h.id.toLowerCase(),
-      description: title,
-    };
-    if (cover) withImages(item, jpegCover(abs(cover)));
-    if (dur) item.duration = dur;
-    if (durText) item.durationText = durText;
-    if (release) item.releaseDate = release;
+  var seen = {};
+  for (var i = 0; i < movies.length; i++) {
+    var item = toItem(movies[i]);
+    if (!item || seen[item.id]) continue;
+    seen[item.id] = true;
     items.push(item);
   }
   return items;
 }
 
-function withPage(path, page) {
-  var p = parseInt(page || 1, 10) || 1;
-  return BASE + "/zh/" + path + (path.indexOf("?") >= 0 ? "&" : "?") + "page=" + p;
+async function fetchList(query) {
+  var data = await getJson("/movies", query);
+  if (!data || !Array.isArray(data.movies)) return [];
+  return toItems(data.movies);
+}
+
+function pageOf(value) {
+  var page = parseInt(value || "1", 10);
+  return Number.isFinite(page) && page > 0 ? page : 1;
 }
 
 async function loadList(params) {
-  var cat = (params && params.category) || "latest?sort=uploadDate";
-  var url = withPage(cat, params && params.page);
-  var items = parseCards(await getText(url, true));
-  if (!items.length) items = parseCards(await getText(url, false));
-  if (!items.length) throw new Error("没取到列表，可能被 Cloudflare 拦了，稍后再试");
-  return items;
+  params = params || {};
+  var category = String(params.category || "latest").trim() || "latest";
+  var query = { category: category, limit: PAGE_LIMIT, page: pageOf(params.page), locale: "zh" };
+  if (params.subtitleType) query.subtitleType = params.subtitleType;
+  return fetchList(query);
+}
+
+async function loadHot(params) {
+  params = params || {};
+  var period = String(params.period || "daily").trim();
+  if (["daily", "weekly", "monthly"].indexOf(period) < 0) period = "daily";
+  return fetchList({ category: "hot", sortBy: period, limit: PAGE_LIMIT, page: pageOf(params.page), locale: "zh" });
 }
 
 async function searchVideos(params) {
-  var kw = ((params && (params.keyword || params.query)) || "").trim();
-  if (!kw) return [];
-  var url = withPage("search?q=" + encodeURIComponent(kw), params && params.page);
-  var items = parseCards(await getText(url, true));
-  if (!items.length) items = parseCards(await getText(url, false));
-  return items;
+  params = params || {};
+  var keyword = String(params.keyword || params.query || "").trim();
+  if (!keyword) return [];
+  var data = await getJson("/search", { q: keyword, page: pageOf(params.page) });
+  if (!data || !Array.isArray(data.movies)) return [];
+  return toItems(data.movies);
 }
 
-var QUALITY_NAME = {
-  uc_1080p: "无码 1080P",
-  uc_720p: "无码 720P",
-  uc_480p: "无码 480P",
-  raw_1080p: "1080P",
-  raw_720p: "720P",
-  raw_480p: "480P",
-  raw_240p: "240P",
-};
+function codeOf(link) {
+  var text = String(link || "");
+  var match = text.match(/\/videos\/([A-Za-z0-9-]+)/i);
+  if (match) return match[1].toUpperCase();
+  match = text.match(/([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)/);
+  return match ? match[1].toUpperCase() : "";
+}
 
-function parseSources(t) {
-  var m = t.match(/"videoSources":\[([\s\S]*?)\]/);
-  if (!m) return [];
-  var list = [];
-  var re = /\{"id":"[^"]*","source":"[^"]*","type":"([^"]+)","url":"([^"]+)","priority":(\d+)/g;
-  var s;
-  while ((s = re.exec(m[1]))) list.push({ type: s[1], url: abs(s[2]), priority: parseInt(s[3], 10) });
-  // 兜底：字段顺序变了也能抓到地址
-  if (!list.length) {
-    var re2 = /"url":"([^"]*deliveries[^"]+)"/g;
-    while ((s = re2.exec(m[1]))) list.push({ type: "线路", url: abs(s[1]), priority: 0 });
+// 站点把视频源分成 raw（原画）与 uc（AI 去码）两类，各含多档分辨率
+function typeLabel(type) {
+  var t = String(type || "").toLowerCase();
+  var uc = /^uc/.test(t) || t.indexOf("cracked") >= 0;
+  var res = /4k/.test(t)
+    ? "4K"
+    : /1080p|fhd/.test(t)
+    ? "1080P"
+    : /720p|hd/.test(t)
+    ? "720P"
+    : /480p|sd/.test(t)
+    ? "480P"
+    : /240p/.test(t)
+    ? "240P"
+    : "";
+  return (uc ? "AI 去码" : "原画") + (res ? " " + res : "");
+}
+
+function resolutionRank(type) {
+  var t = String(type || "").toLowerCase();
+  if (/4k/.test(t)) return 2160;
+  if (/1080p|fhd/.test(t)) return 1080;
+  if (/720p|hd/.test(t)) return 720;
+  if (/480p|sd/.test(t)) return 480;
+  if (/240p/.test(t)) return 240;
+  return 0;
+}
+
+function isUc(type) {
+  var t = String(type || "").toLowerCase();
+  return /^uc/.test(t) || t.indexOf("cracked") >= 0;
+}
+
+function httpUrl(value) {
+  var url = String(value || "").trim();
+  return /^https?:\/\//i.test(url) ? url : "";
+}
+
+function collectSources(movie) {
+  var sources = Array.isArray(movie && movie.videoSources) ? movie.videoSources : [];
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < sources.length; i++) {
+    var source = sources[i];
+    if (!source || source.source === "streamtape") continue;
+    var url = httpUrl(source.url);
+    if (!url || seen[url]) continue;
+    seen[url] = true;
+    out.push({
+      type: String(source.type || ""),
+      url: url,
+      label: typeLabel(source.type),
+      resolution: resolutionRank(source.type),
+      uc: isUc(source.type),
+    });
   }
-  // 先按分辨率，再无码优先，再看站点优先级
-  function res(t) {
-    var m = String(t).match(/(\d{3,4})p/i);
-    return m ? parseInt(m[1], 10) : 0;
-  }
-  list.sort(function (a, b) {
-    return (
-      res(b.type) - res(a.type) ||
-      (/^uc_/.test(b.type) ? 1 : 0) - (/^uc_/.test(a.type) ? 1 : 0) ||
-      b.priority - a.priority
-    );
+  // 分辨率高的在前；同分辨率下 AI 去码优先（无码分类里就是它对应的片源）
+  out.sort(function (a, b) {
+    return b.resolution - a.resolution || (b.uc ? 1 : 0) - (a.uc ? 1 : 0);
   });
-  return list;
+  return out;
 }
 
-async function loadDetail(link) {
-  var url = String(link).split("#")[0];
-  if (/deliveries|\.m3u8|index\.txt/i.test(url)) {
-    return { id: url, type: "detail", mediaType: "movie", title: "播放", link: url, videoUrl: url };
+function preferQuality(sources, quality) {
+  var want = String(quality || "auto").toLowerCase();
+  if (want === "auto" || !want) return sources;
+  var matched = [];
+  var rest = [];
+  for (var i = 0; i < sources.length; i++) {
+    (String(sources[i].type).toLowerCase().indexOf(want) >= 0 ? matched : rest).push(sources[i]);
   }
-  var code = url.split("/").pop().toUpperCase();
-  var t = normalize(await getText(url, true));
-  var sources = parseSources(t);
-  if (!sources.length) {
-    t = normalize(await getText(url, false));
-    sources = parseSources(t);
+  return matched.concat(rest);
+}
+
+function streamHeaders() {
+  return { "User-Agent": UA, Referer: BASE + "/zh" };
+}
+
+async function loadDetail(input) {
+  var params = input && typeof input === "object" ? input : {};
+  var link = typeof input === "string" ? input : String(params.link || params.url || params.id || "");
+  var direct = httpUrl(link);
+  if (direct && /\/deliveries\/|index\.txt|\.m3u8|\.mp4/i.test(direct)) {
+    return {
+      id: direct,
+      type: "detail",
+      mediaType: "movie",
+      title: "播放",
+      link: direct,
+      videoUrl: direct,
+      playerType: "app",
+      customHeaders: streamHeaders(),
+    };
   }
-  if (!sources.length) throw new Error("没找到播放地址，可能被 Cloudflare 拦了或影片暂无片源");
 
-  var titleHit = pick(t, new RegExp('"id":"' + code + '","title":"((?:[^"\\\\]|\\\\.)*)"', "i"));
-  var title = (titleHit ? decodeStr(titleHit) : "") || pick(t, /<title[^>]*>([^<]*)<\/title>/i) || code;
-  title = title.replace(/\s*\|\s*GetAV\s*$/i, "");
-  if (title.indexOf(code) !== 0) title = code + " " + title;
-  var coverRe = new RegExp('"(https?://[^"]*/images/cover/' + code + '[^"]*)"', "i");
-  var cover =
-    pick(t, coverRe) ||
-    pick(t, /"localImg":"([^"]+)"/) ||
-    pick(t, /"(https?:\/\/[^"]*\/images\/cover\/[^"]+)"/) ||
-    pick(t, /"(\/images\/cover\/[^"]+)"/);
-  var best = sources[0];
+  var code = codeOf(link);
+  if (!code) throw new Error("GetAV 影片编号无效");
+  var movie = await getJson("/movies/" + encodeURIComponent(code));
 
-  var item = {
-    id: url,
-    type: "detail",
-    mediaType: "movie",
-    title: title,
-    link: url,
-    videoUrl: best.url,
-    description: title + "（" + (QUALITY_NAME[best.type] || best.type) + "）",
-  };
-  if (cover) withImages(item, jpegCover(abs(cover)));
-  if (sources.length > 1) {
-    item.childItems = sources.map(function (s) {
+  var item = toItem(movie) || { id: code, type: "detail", mediaType: "movie", title: code, link: link };
+  var description = [];
+  var plot = String(movie.plot || movie.description || "").trim();
+  if (plot) description.push(plot);
+  var meta = summaryOf(movie);
+  if (meta) description.push(meta);
+  var stars = (movie.stars || [])
+    .map(function (star) {
+      return star && (star.shareName || star.name);
+    })
+    .filter(Boolean);
+  if (stars.length) description.push("女优: " + stars.join(" / "));
+  var genres = (movie.genres || [])
+    .map(function (genre) {
+      return genre && genre.name;
+    })
+    .filter(Boolean);
+  if (genres.length) description.push("类型: " + genres.join(" / "));
+
+  item.type = "detail";
+  item.mediaType = "movie";
+  item.link = BASE + "/zh/videos/" + code.toLowerCase();
+  item.description = description.join("\n\n") || item.title;
+  item.playerType = "app";
+  item.customHeaders = streamHeaders();
+
+  var sources = collectSources(movie);
+  if (sources.length) {
+    item.videoUrl = sources[0].url;
+    item.childItems = sources.map(function (source) {
       return {
-        id: s.url,
+        id: source.url,
         type: "url",
         mediaType: "movie",
-        title: QUALITY_NAME[s.type] || s.type,
-        link: s.url,
-        videoUrl: s.url,
+        title: source.label,
+        link: source.url,
+        videoUrl: source.url,
       };
     });
   }
   return item;
 }
 
-// 起播时由 Rex 调用，列出所有画质 / 无码线路供切换
 async function loadResource(params) {
-  var link = String((params && (params.link || params.id)) || "");
-  var m = link.match(/getav\.[a-z]+\/(?:[a-z-]+\/)?videos\/([A-Za-z0-9-]+)/i);
-  if (!m) return [];
-  var url = BASE + "/zh/videos/" + m[1].toLowerCase();
-  var t = normalize(await getText(url, true));
-  var sources = parseSources(t);
-  if (!sources.length) sources = parseSources(normalize(await getText(url, false)));
-  return sources.map(function (s) {
-    var uc = /^uc_/.test(s.type);
+  params = params || {};
+  if (params.multiSource === "disabled") return [];
+  var link = String(params.link || params.videoUrl || params.id || "");
+  var direct = httpUrl(link);
+  if (direct && /\/deliveries\/|index\.txt|\.m3u8|\.mp4/i.test(direct)) {
+    return [
+      {
+        name: "原始线路",
+        description: "GetAV HLS",
+        url: direct,
+        customHeaders: streamHeaders(),
+        playerType: "app",
+      },
+    ];
+  }
+  var code = codeOf(link);
+  if (!code) return [];
+  var movie = await getJson("/movies/" + encodeURIComponent(code));
+  var sources = preferQuality(collectSources(movie), params.quality || "auto");
+  return sources.map(function (source, index) {
     return {
-      name: QUALITY_NAME[s.type] || s.type,
-      description: (uc ? "无码" : "原版") + " · GetAV",
-      url: s.url,
+      name: source.label || "线路 " + (index + 1),
+      description: (source.uc ? "AI 去码" : "原画") + " · GetAV",
+      url: source.url,
+      customHeaders: streamHeaders(),
+      playerType: "app",
     };
   });
 }
