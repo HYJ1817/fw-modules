@@ -108,6 +108,22 @@ const GROUPS = [
     ],
   },
   {
+    title: "足控社",
+    items: [
+      { suffix: "zks03.cc", note: "足控社主站" },
+      { suffix: "zks01.cc", note: "足控社备用站" },
+      { suffix: "zks02.cc", note: "足控社备用站" },
+      { suffix: "zksimg.xyz", note: "足控社封面图床（tu.）" },
+      { suffix: "zkscdn.com", note: "足控社播放 CDN（bao.）" },
+      { suffix: "bananami.xyz", note: "足控社 API（apiv2.）" },
+      { suffix: "grapefruitmac.xyz", note: "足控社 API 备用（svc.）" },
+      { suffix: "orangeni.xyz", note: "足控社 API 备用（core.）" },
+      { suffix: "lemonmax.xyz", note: "足控社 API 备用（stream.）" },
+      { suffix: "pomeloplus.xyz", note: "足控社 API 备用（doc.）" },
+      { suffix: "504832.xyz", note: "足控社图标与静态图（aip1.）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [

@@ -86,6 +86,19 @@ payload:
   - '+.xqzrsn.cn'
   - '+.zptaev.cn'
 
+  # ── 足控社 ──
+  - '+.zks03.cc'
+  - '+.zks01.cc'
+  - '+.zks02.cc'
+  - '+.zksimg.xyz'
+  - '+.zkscdn.com'
+  - '+.bananami.xyz'
+  - '+.grapefruitmac.xyz'
+  - '+.orangeni.xyz'
+  - '+.lemonmax.xyz'
+  - '+.pomeloplus.xyz'
+  - '+.504832.xyz'
+
   # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
   - DOMAIN-KEYWORD,mfpt8g.com
   - DOMAIN-KEYWORD,hkq57tt.com

@@ -79,6 +79,19 @@ DOMAIN-SUFFIX,d1qckjkcf9igu5.cloudfront.net,PROXY
 DOMAIN-SUFFIX,xqzrsn.cn,PROXY
 DOMAIN-SUFFIX,zptaev.cn,PROXY
 
+# ── 足控社 ──
+DOMAIN-SUFFIX,zks03.cc,PROXY
+DOMAIN-SUFFIX,zks01.cc,PROXY
+DOMAIN-SUFFIX,zks02.cc,PROXY
+DOMAIN-SUFFIX,zksimg.xyz,PROXY
+DOMAIN-SUFFIX,zkscdn.com,PROXY
+DOMAIN-SUFFIX,bananami.xyz,PROXY
+DOMAIN-SUFFIX,grapefruitmac.xyz,PROXY
+DOMAIN-SUFFIX,orangeni.xyz,PROXY
+DOMAIN-SUFFIX,lemonmax.xyz,PROXY
+DOMAIN-SUFFIX,pomeloplus.xyz,PROXY
+DOMAIN-SUFFIX,504832.xyz,PROXY
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 DOMAIN-KEYWORD,mfpt8g.com,PROXY
 DOMAIN-KEYWORD,hkq57tt.com,PROXY

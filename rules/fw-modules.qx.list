@@ -79,6 +79,19 @@ host-suffix, d1qckjkcf9igu5.cloudfront.net, PROXY   ; 涩里番 m3u8 文件服�
 host-suffix, xqzrsn.cn, PROXY   ; 涩里番封面图床（wiycpic.）
 host-suffix, zptaev.cn, PROXY   ; 涩里番视频分片 CDN（s50chd.）
 
+# ── 足控社 ──
+host-suffix, zks03.cc, PROXY   ; 足控社主站
+host-suffix, zks01.cc, PROXY   ; 足控社备用站
+host-suffix, zks02.cc, PROXY   ; 足控社备用站
+host-suffix, zksimg.xyz, PROXY   ; 足控社封面图床（tu.）
+host-suffix, zkscdn.com, PROXY   ; 足控社播放 CDN（bao.）
+host-suffix, bananami.xyz, PROXY   ; 足控社 API（apiv2.）
+host-suffix, grapefruitmac.xyz, PROXY   ; 足控社 API 备用（svc.）
+host-suffix, orangeni.xyz, PROXY   ; 足控社 API 备用（core.）
+host-suffix, lemonmax.xyz, PROXY   ; 足控社 API 备用（stream.）
+host-suffix, pomeloplus.xyz, PROXY   ; 足控社 API 备用（doc.）
+host-suffix, 504832.xyz, PROXY   ; 足控社图标与静态图（aip1.）
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 host-keyword, mfpt8g.com, PROXY   ; ONE 后端 API（随机前缀）
 host-keyword, hkq57tt.com, PROXY   ; ONE 图床
