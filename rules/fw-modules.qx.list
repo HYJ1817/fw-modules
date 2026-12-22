@@ -1,115 +1,207 @@
 # fw-modules 站点域名 · Quantumult X
-# 用法：作为 filter_remote 引用，在引用处自行选择策略组
-#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list
-# 规则只含匹配类型与域名，不含策略组
+# 用法：启用 KOP 资源解析器，filter_remote URL 加 #policy=<用户策略>
+#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list#policy=Emby
+# 引用处设置 opt-parser=true，可同时设置 force-policy=Emby（改成自己的策略组）
+# 规则只含匹配类型与域名，不含策略组；不可裸作本地规则使用
 # 由 npm run generate:rules 生成，勿手改
 
 
 # ── 里番 / 动漫 ──
-host-suffix, hentaimama.io   ; Hentaimama 站点与图片
-host-suffix, hstream.moe   ; HStream 站点与播放
-host-suffix, yinhentai.com   ; YinHentai 站点与播放
-host-suffix, hanime.tv   ; Hanime 站点
-host-suffix, htv-services.com   ; Hanime 搜索接口
-host-suffix, girigirilove.icu   ; girigiri 动漫站点
-host-suffix, girigirilove.com   ; girigiri 图片与 m3u8 CDN
-host-suffix, girigirilove.top   ; girigiri 备用域名
+# Hentaimama 站点与图片
+host-suffix, hentaimama.io
+# HStream 站点与播放
+host-suffix, hstream.moe
+# YinHentai 站点与播放
+host-suffix, yinhentai.com
+# Hanime 站点
+host-suffix, hanime.tv
+# Hanime 搜索接口
+host-suffix, htv-services.com
+# girigiri 动漫站点
+host-suffix, girigirilove.icu
+# girigiri 图片与 m3u8 CDN
+host-suffix, girigirilove.com
+# girigiri 备用域名
+host-suffix, girigirilove.top
 
 # ── 短剧 ──
-host-suffix, huangguoai.com   ; 黄果短剧主站
-host-suffix, huangguoai.ai   ; 黄果短剧备用站
-host-suffix, heitaodj.com   ; 黑桃短剧站点
-host-suffix, djqiepian.app   ; 黑桃短剧封面与 m3u8 CDN
+# 黄果短剧主站
+host-suffix, huangguoai.com
+# 黄果短剧备用站
+host-suffix, huangguoai.ai
+# 黑桃短剧站点
+host-suffix, heitaodj.com
+# 黑桃短剧封面与 m3u8 CDN
+host-suffix, djqiepian.app
 
 # ── AV ──
-host-suffix, supjav.blog   ; SupJav 主站
-host-suffix, supjav.com   ; SupJav 镜像
-host-suffix, upload18.org   ; SupJav 播放器页
-host-suffix, upload18.cc   ; SupJav 封面图床
-host-suffix, helvid.com   ; SupJav HLS 签名 CDN
-host-suffix, supremejav.com   ; SupJav embed 解析接口（lk1.）
-host-suffix, streamtape.com   ; SupJav 备用线路 ST
-host-suffix, streamtape.net   ; SupJav 备用线路 ST 备用域
-host-suffix, missav.fans   ; MissAV 默认站
-host-suffix, missav.ws   ; MissAV 主域
-host-suffix, missav.live   ; MissAV 备用镜像
-host-suffix, mrstcdn.store   ; MissAV 封面与 m3u8 CDN（surrit / fourhoi 子域）
-host-suffix, fourhoi.com   ; MissAV 女优头像 CDN
-host-suffix, surrit.com   ; MissAV 分片 CDN
-host-suffix, jable.tv   ; Jable 主站
-host-suffix, fs1.app   ; Jable 取页备用域
-host-suffix, xchina.co   ; XChina 站点与语言镜像
-host-suffix, xchina.download   ; XChina 图片 CDN
-host-suffix, myjav.tv   ; XChina 播放 CDN
-host-suffix, avbebe.com   ; Avbebe 站点
-host-suffix, 52cute.com   ; Avbebe 播放 CDN
-host-suffix, getav.net   ; GetAV 站点
-host-suffix, getav.co   ; GetAV 原生接口（/api）
-host-suffix, worldstatic.com   ; GetAV 静态资源
-host-suffix, tangxinvlog.pro   ; 糖心 Vlog 站点与索引
-host-suffix, 5gcdn.xyz   ; 糖心 Vlog 封面与 HLS CDN
-host-suffix, perverzija.com   ; Perverzija 站点
-host-suffix, xtremestream.xyz   ; Perverzija 播放 CDN
-host-suffix, wufazhuce.com   ; ONE 一个官方站
-host-suffix, javday.app   ; JAVDay 站点
-host-suffix, javday.homes   ; JAVDay 播放 CDN
-host-suffix, 91porn.com   ; 91Porn 站点
-host-suffix, killcovid2021.com   ; 91Porn 预览缩略图
-host-suffix, btc620.com   ; 91Porn 视频 CDN（la.btc620.com）
-host-suffix, maiyoux.com   ; 碧池直播列表接口（api.maiyoux.com:81）
-host-suffix, xn--ypzw80d.com   ; 碧池直播 FLV 流（xbo.视频.com）
-host-suffix, quanyuanhj.com   ; 碧池直播封面图
-host-suffix, cdpebyuwy.cc   ; 91短视频接口（api4.）
-host-suffix, gphphyshf.cc   ; 91短视频备用接口（api4.）
-host-suffix, hfdqcn.cn   ; 91 系封面与播放 CDN（new. / tp1. 等）
-host-suffix, bustvg.cn   ; 91 系 m3u8 CDN
-host-suffix, lmqtqhiho.cc   ; 91AV 接口（api3.）
-host-suffix, rnwupyqtu.cc   ; 51吃瓜站点（镜像域名会变，可自行补）
-host-suffix, ksfwni.cn   ; 51吃瓜封面与 HLS CDN（pic / hls 子域）
-host-suffix, api.2b37894.com   ; ONE 后端 API（会轮换）
-host-suffix, api.3459381.com   ; ONE 后端 API（会轮换）
-host-suffix, api.35a46dd.com   ; ONE 后端 API（会轮换）
-host-suffix, api.43b8477.com   ; ONE 后端 API（会轮换）
-host-suffix, api.5ce3771.com   ; ONE 后端 API（会轮换）
-host-suffix, api.61c76a0.com   ; ONE 后端 API（会轮换）
-host-suffix, api.632d809.com   ; ONE 后端 API（会轮换）
-host-suffix, api.em1oifd0.com   ; ONE 后端 API（会轮换）
-host-suffix, api.j7y675.com   ; ONE 后端 API（会轮换）
+# SupJav 主站
+host-suffix, supjav.blog
+# SupJav 镜像
+host-suffix, supjav.com
+# SupJav 播放器页
+host-suffix, upload18.org
+# SupJav 封面图床
+host-suffix, upload18.cc
+# SupJav HLS 签名 CDN
+host-suffix, helvid.com
+# SupJav embed 解析接口（lk1.）
+host-suffix, supremejav.com
+# SupJav 备用线路 ST
+host-suffix, streamtape.com
+# SupJav 备用线路 ST 备用域
+host-suffix, streamtape.net
+# MissAV 默认站
+host-suffix, missav.fans
+# MissAV 主域
+host-suffix, missav.ws
+# MissAV 备用镜像
+host-suffix, missav.live
+# MissAV 封面与 m3u8 CDN（surrit / fourhoi 子域）
+host-suffix, mrstcdn.store
+# MissAV 女优头像 CDN
+host-suffix, fourhoi.com
+# MissAV 分片 CDN
+host-suffix, surrit.com
+# Jable 主站
+host-suffix, jable.tv
+# Jable 取页备用域
+host-suffix, fs1.app
+# XChina 站点与语言镜像
+host-suffix, xchina.co
+# XChina 图片 CDN
+host-suffix, xchina.download
+# XChina 播放 CDN
+host-suffix, myjav.tv
+# Avbebe 站点
+host-suffix, avbebe.com
+# Avbebe 播放 CDN
+host-suffix, 52cute.com
+# GetAV 站点
+host-suffix, getav.net
+# GetAV 原生接口（/api）
+host-suffix, getav.co
+# GetAV 静态资源
+host-suffix, worldstatic.com
+# 糖心 Vlog 站点与索引
+host-suffix, tangxinvlog.pro
+# 糖心 Vlog 封面与 HLS CDN
+host-suffix, 5gcdn.xyz
+# Perverzija 站点
+host-suffix, perverzija.com
+# Perverzija 播放 CDN
+host-suffix, xtremestream.xyz
+# ONE 一个官方站
+host-suffix, wufazhuce.com
+# JAVDay 站点
+host-suffix, javday.app
+# JAVDay 播放 CDN
+host-suffix, javday.homes
+# 91Porn 站点
+host-suffix, 91porn.com
+# 91Porn 预览缩略图
+host-suffix, killcovid2021.com
+# 91Porn 视频 CDN（la.btc620.com）
+host-suffix, btc620.com
+# 碧池直播列表接口（api.maiyoux.com:81）
+host-suffix, maiyoux.com
+# 碧池直播 FLV 流（xbo.视频.com）
+host-suffix, xn--ypzw80d.com
+# 碧池直播封面图
+host-suffix, quanyuanhj.com
+# 91短视频接口（api4.）
+host-suffix, cdpebyuwy.cc
+# 91短视频备用接口（api4.）
+host-suffix, gphphyshf.cc
+# 91 系封面与播放 CDN（new. / tp1. 等）
+host-suffix, hfdqcn.cn
+# 91 系 m3u8 CDN
+host-suffix, bustvg.cn
+# 91AV 接口（api3.）
+host-suffix, lmqtqhiho.cc
+# 51吃瓜站点（镜像域名会变，可自行补）
+host-suffix, rnwupyqtu.cc
+# 51吃瓜封面与 HLS CDN（pic / hls 子域）
+host-suffix, ksfwni.cn
+# ONE 后端 API（会轮换）
+host-suffix, api.2b37894.com
+# ONE 后端 API（会轮换）
+host-suffix, api.3459381.com
+# ONE 后端 API（会轮换）
+host-suffix, api.35a46dd.com
+# ONE 后端 API（会轮换）
+host-suffix, api.43b8477.com
+# ONE 后端 API（会轮换）
+host-suffix, api.5ce3771.com
+# ONE 后端 API（会轮换）
+host-suffix, api.61c76a0.com
+# ONE 后端 API（会轮换）
+host-suffix, api.632d809.com
+# ONE 后端 API（会轮换）
+host-suffix, api.em1oifd0.com
+# ONE 后端 API（会轮换）
+host-suffix, api.j7y675.com
 
 # ── 涩里番 ──
-host-suffix, dvfu3r1d1g0kn.cloudfront.net   ; 涩里番主站与接口（CloudFront 分发，域名会变）
-host-suffix, d1qckjkcf9igu5.cloudfront.net   ; 涩里番 m3u8 文件服务
-host-suffix, xqzrsn.cn   ; 涩里番封面图床（wiycpic.）
-host-suffix, zptaev.cn   ; 涩里番视频分片 CDN（s50chd.）
+# 涩里番主站与接口（CloudFront 分发，域名会变）
+host-suffix, dvfu3r1d1g0kn.cloudfront.net
+# 涩里番 m3u8 文件服务
+host-suffix, d1qckjkcf9igu5.cloudfront.net
+# 涩里番封面图床（wiycpic.）
+host-suffix, xqzrsn.cn
+# 涩里番视频分片 CDN（s50chd.）
+host-suffix, zptaev.cn
 
 # ── 足控社 ──
-host-suffix, zks03.cc   ; 足控社主站
-host-suffix, zks01.cc   ; 足控社备用站
-host-suffix, zks02.cc   ; 足控社备用站
-host-suffix, zksimg.xyz   ; 足控社封面图床（tu.）
-host-suffix, zkscdn.com   ; 足控社播放 CDN（bao.）
-host-suffix, bananami.xyz   ; 足控社 API（apiv2.）
-host-suffix, grapefruitmac.xyz   ; 足控社 API 备用（svc.）
-host-suffix, orangeni.xyz   ; 足控社 API 备用（core.）
-host-suffix, lemonmax.xyz   ; 足控社 API 备用（stream.）
-host-suffix, pomeloplus.xyz   ; 足控社 API 备用（doc.）
-host-suffix, 504832.xyz   ; 足控社图标与静态图（aip1.）
+# 足控社主站
+host-suffix, zks03.cc
+# 足控社备用站
+host-suffix, zks01.cc
+# 足控社备用站
+host-suffix, zks02.cc
+# 足控社封面图床（tu.）
+host-suffix, zksimg.xyz
+# 足控社播放 CDN（bao.）
+host-suffix, zkscdn.com
+# 足控社 API（apiv2.）
+host-suffix, bananami.xyz
+# 足控社 API 备用（svc.）
+host-suffix, grapefruitmac.xyz
+# 足控社 API 备用（core.）
+host-suffix, orangeni.xyz
+# 足控社 API 备用（stream.）
+host-suffix, lemonmax.xyz
+# 足控社 API 备用（doc.）
+host-suffix, pomeloplus.xyz
+# 足控社图标与静态图（aip1.）
+host-suffix, 504832.xyz
 
 # ── 夜未央 ──
-host-suffix, 52ywy.com   ; 夜未央主站、API（miniapp2.）与播放 CDN（s1.）
+# 夜未央主站、API（miniapp2.）与播放 CDN（s1.）
+host-suffix, 52ywy.com
 
 # ── 欢爱视频 ──
-host-suffix, hokszt.com   ; 欢爱视频主站与 API
-host-suffix, hnxyjws.com   ; 欢爱视频播放 CDN（soost.）
-host-suffix, agfnzo.com   ; 欢爱视频备用前端（83yop51.）
+# 欢爱视频主站与 API
+host-suffix, hokszt.com
+# 欢爱视频播放 CDN（soost.）
+host-suffix, hnxyjws.com
+# 欢爱视频备用前端（83yop51.）
+host-suffix, agfnzo.com
 
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
-host-keyword, mfpt8g.com   ; ONE 后端 API（随机前缀）
-host-keyword, hkq57tt.com   ; ONE 图床
-host-keyword, 2u7qzt7.com   ; ONE 图床
-host-keyword, s7n7ue8.com   ; ONE 图床
-host-keyword, upmf83.com   ; ONE 后端 API
+# ONE 后端 API（随机前缀）
+host-keyword, mfpt8g.com
+# ONE 图床
+host-keyword, hkq57tt.com
+# ONE 图床
+host-keyword, 2u7qzt7.com
+# ONE 图床
+host-keyword, s7n7ue8.com
+# ONE 后端 API
+host-keyword, upmf83.com
 
 # ── 影视 ──
-host-suffix, 4kvm.net   ; 4KVM 站点与播放
-host-suffix, jyzyapi.com   ; 苹果CMS 默认采集站
+# 4KVM 站点与播放
+host-suffix, 4kvm.net
+# 苹果CMS 默认采集站
+host-suffix, jyzyapi.com

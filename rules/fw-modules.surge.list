@@ -1,5 +1,5 @@
 # fw-modules 站点域名 · Surge / Loon / Stash / Shadowrocket
-# 用法：作为规则集文件引用，或粘进 [Rule] 段
+# 用法：通过 RULE-SET 引用，在引用处指定策略组；两列规则不可裸粘 [Rule]
 #   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge.list
 # 规则只含匹配类型与域名，不含策略组
 # 由 npm run generate:rules 生成，勿手改

@@ -32,14 +32,14 @@ https://raw.githubusercontent.com/HYJ1817/fw-modules/main/widgets/fw-probe.js
 
 ## 分流规则集
 
-仓库里所有模块用到的站点域名已经整理成规则集，随模块更新一起维护（`npm run generate:rules` 生成，
-`npm run check:rules` 校验覆盖，缺域名会直接报错）：
+仓库维护三份由 `scripts/generate-rules.js` 统一生成的域名规则集。当前共 91 条条件，
+包含 86 条域名后缀与 5 条域名关键词，均不内置策略组；策略由客户端引用处指定。
 
 | 客户端 | 文件 | 说明 |
 | --- | --- | --- |
-| Quantumult X | `rules/fw-modules.qx.list` | `host-suffix` 语法，可作为 `filter_remote` 引用 |
-| Surge / Loon / Stash / Shadowrocket | `rules/fw-modules.surge.list` | `DOMAIN-SUFFIX` 语法 |
-| Clash / Mihomo | `rules/fw-modules.clash.yaml` | `rule-provider`（classical），只含域名，策略在 RULE-SET 那行指定 |
+| Quantumult X | `rules/fw-modules.qx.list` | 两字段 `host-suffix` / `host-keyword`，需通过 KOP 解析并在引用 URL 绑定策略 |
+| Surge / 兼容规则集客户端 | `rules/fw-modules.surge.list` | 两字段 `DOMAIN-SUFFIX` / `DOMAIN-KEYWORD`，通过远程规则集引用绑定策略 |
+| Clash / Mihomo | `rules/fw-modules.clash.yaml` | classical `payload`，每项为 `DOMAIN-SUFFIX,域名` 或 `DOMAIN-KEYWORD,关键词`；策略在 `RULE-SET` 行指定 |
 
 ```text
 https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list
@@ -47,14 +47,35 @@ https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge
 https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.clash.yaml
 ```
 
-Quantumult X 引用示例（策略名 `PROXY` 是占位符，换成自己的策略组，比如 `Emby`）：
+### Quantumult X
+
+先在 Quantumult X 中配置并启用 KOP 资源解析器，再按以下方式引用。
+示例中的 `Emby` 必须换成自己已存在的策略组，URL 的 `#policy=Emby` 与 `force-policy=Emby` 保持一致。
 
 ```text
 [filter_remote]
-https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list, tag=fw-modules, force-policy=Emby, enabled=true
+https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list#policy=Emby, tag=fw-modules, opt-parser=true, force-policy=Emby, enabled=true
 ```
 
-Clash 引用示例：
+`opt-parser=true` 使该资源经过解析器，KOP 的 `#policy=<用户策略>` 为两字段规则补齐策略列。
+`force-policy` 可在引用处统一覆盖策略，但不会代替解析器补齐两字段规则，也不会修复污染的域名。
+不使用统一覆盖时可省略 `force-policy`，仍需 KOP 与 URL 的 `#policy`。
+文件中的说明放在独立 `#` 注释行，数据行不带分号尾注，也不含第三列策略；请勿裸粘为本地规则。
+
+### Surge 与兼容规则集客户端
+
+Surge 示例，在引用处指定自己的策略组：
+
+```text
+[Rule]
+RULE-SET,https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge.list,Emby
+```
+
+文件本身只有类型与匹配值两字段，不能原样粘进本地 `[Rule]` 当作完整规则；
+本地规则需按客户端语法逐条补策略。Loon、Stash、Shadowrocket 等兼容客户端，
+应使用各自的远程规则集引用与策略绑定语法，不应照搬所有 Surge 配置字段。
+
+### Clash / Mihomo
 
 ```yaml
 rule-providers:
@@ -65,11 +86,31 @@ rule-providers:
     path: ./rules/fw-modules.yaml
     interval: 86400
 rules:
-  - RULE-SET,fw-modules,PROXY
+  - RULE-SET,fw-modules,Emby
 ```
 
-规则按内容分了五组（里番 / 短剧 / AV / ONE 一个 / 影视），每条后面注明了归属模块。
-**ONE 一个的后端 API 与图床域名会随机轮换**，文件里列的是当前模块内的那一批，轮换后需要重新生成。
+`Emby` 同样是用户策略组示例。此文件使用 classical 两字段条目，不能作为 `behavior: domain` 的 provider。
+
+规则分为九组：里番 / 动漫、短剧、AV、涩里番、足控社、夜未央、欢爱视频、ONE 轮换域名、影视。
+现有 5 条关键词及规则顺序保持不变，关键词仍会命中包含该字符串的非子域主机，未擅自收窄为后缀。
+ONE 的后端 API 与图床会轮换；发现变化后须先维护生成器中的域名表，再重新生成。
+
+### 离线维护与校验边界
+
+```sh
+npm run generate:rules
+npm run test:rules
+npm run check:rules
+```
+
+`check:rules` 严格检查三份生成物的两字段结构、classical payload 与生成器逐字节一致性，
+拒绝尾注、额外策略列、损坏条目及失同步文件。`test:rules` 包含格式损坏和生成物失同步的负向回归，
+只处理规则文本与合成 URL，不加载业务模块，不请求内容站点。
+
+域名覆盖检查仅扫描 `widgets/` 顶层 `.js` 中现有正则能识别的静态 HTTP(S) URL，
+排除 `fw-*`、`control.js` 以及校验脚本内列明的公共库等忽略域名；不递归扫描子目录、`src/` 或 `rex/`。
+动态拼接地址、运行时自定义配置、远端响应与未来轮换域名不在静态覆盖保证内。
+离线校验通过不代表 QX、Surge 或 Mihomo 真机加载与路由命中已经验证。
 
 ## 订阅（按内容分组）
 
@@ -277,9 +318,9 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
   实测：首页 93 条、栏目 30 条、搜索 4 条、详情 1 集、master m3u8 200。分流域名 `heitaodj.com` 与
   `djqiepian.app` 已并入规则集。
 
-- **新增分流规则集** `rules/fw-modules.{qx.list,surge.list,clash.yaml}`：覆盖仓库 26 个模块用到的
-  52 个域名，按内容分五组；`npm run generate:rules` 生成、`npm run check:rules` 校验（缺域名直接报错，
-  已挂进 `verify:fast`）。
+- 新增分流规则集 `rules/fw-modules.{qx.list,surge.list,clash.yaml}`：当前维护 91 条条件、九组。
+  `npm run generate:rules` 生成，`npm run test:rules` 与 `npm run check:rules` 校验格式、生成一致性
+  和限定范围的静态 URL 域名覆盖，已接入 `verify:fast`；具体使用方式与保证边界见上文。
 
 - **`missav.js` 1.3.1**：列表取数加多镜像回退。当前站点被 CF 拦时，依次换 `missav.ws` → `missav.live` →
   `missav.fans` 再试一次，全失败时明确写出每个镜像的失败原因（HTTP 状态 / 无内容 / 请求失败），
