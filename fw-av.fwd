@@ -143,9 +143,9 @@
     {
       "id": "hyj1817.serifan.rex",
       "title": "涩里番",
-      "description": "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
+      "description": "热门、分类（含短剧分集）、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.4",
+      "version": "0.2.0",
       "author": "HYJ1817",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@d21e3b9/widgets/serifan.js"
     },
@@ -154,7 +154,7 @@
       "title": "足控社",
       "description": "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。直连 appapi，游客会话独立。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.0",
+      "version": "0.2.1",
       "author": "HYJ1817",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@d21e3b9/widgets/zukong.js"
     },
@@ -163,7 +163,7 @@
       "title": "夜未央",
       "description": "最新、热门、系列、搜索、详情与播放。直连站点公开接口，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "author": "HYJ1817",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@d21e3b9/widgets/yeweiyang.js"
     },
@@ -172,7 +172,7 @@
       "title": "欢爱视频",
       "description": "最新、推荐合集、分类、搜索、详情与播放。直连站点公开接口，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": "HYJ1817",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@d21e3b9/widgets/huanai.js"
     },
@@ -181,7 +181,7 @@
       "title": "糖心Vlog",
       "description": "糖心 Vlog：全部作品、原创精选、高清无码、按博主与题材，关键词搜索、详情与 HLS 播放（站点直连，无需 QX）",
       "requiredVersion": "0.0.1",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "HYJ1817（WeBox 插件移植）",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@d21e3b9/widgets/tangxin.js"
     },

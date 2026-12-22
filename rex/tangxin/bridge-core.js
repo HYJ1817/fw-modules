@@ -4,7 +4,7 @@
  */
 (function () {
 'use strict';
-var VERSION = '1.0.2';
+var VERSION = '1.0.3';
 /* @include cover-core.js */
 var covers = TxCoverCore.create();
 var SITE = 'txxkl7s60j.com';
@@ -52,7 +52,7 @@ function uuid() {
 function query(url) {
   var p=url.indexOf('?'),out={}; if(p<0)return out;
   url.slice(p+1).split('&').forEach(function(pair){var i=pair.indexOf('=');if(i<0)return;
-    var k=decodeURIComponent(pair.slice(0,i));var v=decodeURIComponent(pair.slice(i+1).replace(/\+/g,' '));out[k]=v;
+    try{var k=decodeURIComponent(pair.slice(0,i));var v=decodeURIComponent(pair.slice(i+1).replace(/\+/g,' '));out[k]=v;}catch(_){}
   });return out;
 }
 function state() {
@@ -138,8 +138,8 @@ var EXTRA_NAV = {
   'block-1': {name:'糖心原创专题',filter:{tag_id:'1771',canvas:'long',order:'new',position:'normal',page_size:24}}
 };
 async function prepareCovers(enabled) {
-  if(!enabled||covers.hasKey())return;
-  // A missing image key must not break videos or add a fetch for every row.
+  if(!enabled||(covers.isFresh?covers.isFresh():covers.hasKey()))return;
+  // A missing or expired image key must not break videos or add a fetch for every row.
   try{covers.setSystem(await api('/system/info',deviceInfo()));}catch(_){}
 }
 function videos(data,withCovers){
@@ -229,7 +229,7 @@ async function run(){
   var streams=itemsOf(d.play_links).map(function(link){return {name:text(link.name||link.code||'线路'),url:safeStream(link.m3u8_url),headers:{Referer:'https://www.baidu.com'}};}).filter(function(link){return !!link.url;});
   if(!streams.length)throw new Error('该视频未返回可用线路');
   await prepareCovers(withCovers);
-  return {ok:true,data:{id:vid,title:text(d.name),description:text(d.description),cover:withCovers?covers.url(d.img):'',streams:streams}};
+  return {ok:true,data:{id:vid,title:text(d.name),description:text(d.description),duration:text(d.duration),cover:withCovers?covers.url(d.img):'',streams:streams}};
 }
 if(covers.isRequest($request.url)) {
   covers.handle($request).then(send,function(){send({status:'HTTP/1.1 502 Bad Gateway',headers:{'Cache-Control':'no-store'},body:''});});

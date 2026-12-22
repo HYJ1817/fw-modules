@@ -1,16 +1,16 @@
 // 糖心 Vlog（tangxinvlog.pro 直连版）
 // 列表 / 搜索 / 详情 / 播放。列表与搜索使用站点公开的 search-index.json（1772 条，约 330KB），
 // 详情读作品页里的 <video id="player">，播放地址是 t.5gcdn.xyz 上的标准 HLS（AES-128）。
-// 该 CDN 对 m3u8 校验 Referer，不带就 403，因此起播统一带 UA + Referer + Origin。
+// 该 CDN 对 m3u8 校验 Referer，不带就 403，因此起播统一带 UA + Referer。
 // 与 rex/tangxin（Rex + QX 桥接）无关，不需要 MITM / 证书。
 WidgetMetadata = {
   id: "hyj1817.tangxin.home",
   title: "糖心Vlog",
   description: "糖心 Vlog：全部作品、原创精选、高清无码、按博主与题材，关键词搜索、详情与 HLS 播放（站点直连，无需 QX）",
   author: "HYJ1817（WeBox 插件移植）",
-  icon: "https://tangxinvlog.pro/icon-192.png",
+  iconurl: "https://tangxinvlog.pro/icon-192.png",
   site: "https://tangxinvlog.pro",
-  version: "1.0.0",
+  version: "1.1.0",
   requiredVersion: "0.0.1",
   detailCacheDuration: 300,
   globalParams: [
@@ -38,6 +38,7 @@ WidgetMetadata = {
     { name: "mediaBase", title: "媒体基址", type: "input", description: "封面与 HLS 所在 CDN，默认 https://t.5gcdn.xyz/videos" },
   ],
   search: {
+    id: "search",
     title: "糖心搜索",
     functionName: "searchVideos",
     params: [
@@ -57,7 +58,7 @@ WidgetMetadata = {
     {
       id: "latest",
       title: "全部作品",
-      description: "按发布时间倒序",
+      subtitle: "按发布时间倒序",
       type: "video",
       cacheDuration: 600,
       functionName: "loadLatest",
@@ -66,7 +67,7 @@ WidgetMetadata = {
     {
       id: "categories",
       title: "分类",
-      description: "按题材筛选",
+      subtitle: "按题材筛选",
       type: "video",
       cacheDuration: 600,
       functionName: "loadCategory",
@@ -93,7 +94,7 @@ WidgetMetadata = {
     {
       id: "artists",
       title: "博主",
-      description: "按博主浏览",
+      subtitle: "按博主浏览",
       type: "video",
       cacheDuration: 600,
       functionName: "loadArtist",
@@ -237,16 +238,21 @@ function txParseIndex(raw) {
   return entries;
 }
 
+async function txFetchGet(url, headers, timeoutSec) {
+  if (typeof Widget.http.request === "function") {
+    return await Widget.http.request({ url: url, method: "GET", headers: headers, timeout: timeoutSec });
+  }
+  return await Widget.http.get(url, { headers: headers });
+}
+
 async function txIndex(params) {
-  var cached = txReadCache("index-v1");
+  var site = txSite(params);
+  var cacheKey = "index-v2:" + site;
+  var cached = txReadCache(cacheKey);
   if (cached && cached.t && Date.now() - cached.t < TX_INDEX_TTL && Array.isArray(cached.v) && cached.v.length) {
     return cached.v;
   }
-  var site = txSite(params);
-  var response = await Widget.http.get(site + "/search-index.json", {
-    headers: txHeaders(site + "/"),
-    timeout: 20000,
-  });
+  var response = await txFetchGet(site + "/search-index.json", txHeaders(site + "/"), 20);
   var data = response && response.data;
   var parsed = data;
   if (typeof data === "string") {
@@ -258,7 +264,7 @@ async function txIndex(params) {
   }
   var entries = txParseIndex(parsed);
   if (!entries.length) throw new Error("糖心索引为空，站点可能改了结构");
-  txWriteCache("index-v1", { t: Date.now(), site: site, v: entries });
+  txWriteCache(cacheKey, { t: Date.now(), site: site, v: entries });
   return entries;
 }
 
@@ -392,12 +398,11 @@ async function searchVideos(params) {
   return items;
 }
 
-function txCode(link) {
+function txStrictCode(link) {
   var text = String(link || "").trim();
-  if (text.indexOf("tangxin:") === 0) text = text.slice(8);
-  var match = text.match(/\/videos\/([a-z0-9_-]+)/i);
-  if (match) return match[1];
-  return /^[a-z0-9_-]{4,64}$/i.test(text) ? text : "";
+  if (text.indexOf("tangxin:") === 0) return /^[a-z0-9_-]{4,64}$/i.test(text.slice(8)) ? text.slice(8) : "";
+  var match = text.match(/^https?:\/\/[^/\s]+\/videos\/([a-z0-9_-]+)/i);
+  return match ? match[1] : "";
 }
 
 function txFind(entries, id) {
@@ -422,7 +427,7 @@ async function loadDetail(input) {
     };
   }
 
-  var id = txCode(link);
+  var id = txStrictCode(link) || (/^[a-z0-9_-]{4,64}$/i.test(String(link || "").trim()) ? String(link).trim() : "");
   if (!id) throw new Error("糖心作品编号无效");
   var site = txSite(params);
   var entries = await txIndex(params);
@@ -431,7 +436,7 @@ async function loadDetail(input) {
   var detailUrl = site + "/videos/" + encodeURIComponent(id) + "/";
   var html = "";
   try {
-    var response = await Widget.http.get(detailUrl, { headers: txHeaders(site + "/"), timeout: 18000 });
+    var response = await txFetchGet(detailUrl, txHeaders(site + "/"), 18);
     html = response && typeof response.data === "string" ? response.data : "";
   } catch (error) {
     html = "";
@@ -447,8 +452,9 @@ async function loadDetail(input) {
   var poster = "";
   var summaryParts = [];
   var quality = "";
+  var $ = null;
   if (html) {
-    var $ = Widget.html.load(html);
+    $ = Widget.html.load(html);
     title = txClean($(".video-meta h1").first().text() || $("h1").first().text(), 240);
     var player = $("video#player").first();
     poster = txClean(player.attr("poster") || player.attr("data-poster") || $("meta[property='og:image']").attr("content"), 2048);
@@ -499,9 +505,8 @@ async function loadDetail(input) {
   if (summaryParts.length) item.description = summaryParts.join("\n");
 
   var stream = "";
-  if (html) {
-    var $player = Widget.html.load(html);
-    stream = txClean($player("video#player").first().attr("data-src") || $player("video#player").first().attr("src"), 2048);
+  if ($) {
+    stream = txClean($("video#player").first().attr("data-src") || $("video#player").first().attr("src"), 2048);
   }
   if (!stream || !/^https?:\/\//i.test(stream)) stream = txStream(entry && entry.mediaId, params);
   if (stream) {
@@ -521,7 +526,8 @@ async function loadResource(params) {
   if (direct && /\.m3u8|index\.txt/.test(direct)) {
     return [{ name: "糖心高清", description: "m3u8", url: direct, customHeaders: headers, playerType: "app" }];
   }
-  var id = txCode(link);
+  // 严格要求 tangxin: 前缀或站点 /videos/ 链接，避免聚合播放时误劫持 TMDB ID。
+  var id = txStrictCode(params.link) || txStrictCode(params.id);
   if (!id) return [];
   var entries = await txIndex(params);
   var entry = txFind(entries, id);

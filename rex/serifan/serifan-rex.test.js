@@ -12,10 +12,21 @@ const fixtures = {
   '/api/app/search/details': { code: 200, hash: false, data: { mediaList: [item(103, '搜索结果')] } },
   '/api/app/media/play': { code: 200, hash: false, data: {
     mediaInfo: { id: 101, title: '条目甲', desc: '测试简介', playTime: 120, videoUrl: 'v3/test.m3u8' },
+    gather: { mediaList: [item(201, '合集条目一')] },
     lines: [{ id: 1, name: '线路一' }, { id: 2, name: '线路二' }, { id: 3, name: '海外线路' }]
+  } },
+  '/api/app/playlet/play': { code: 200, hash: false, data: {
+    playlet: { id: 9001, title: '测试短剧', desc: '短剧简介', totalEpisode: 2, cover: 'v3/drama.webp' },
+    playable: true,
+    currentChapter: { id: 501, title: '测试短剧-第1集', currentEpisode: 1, mediaTime: 95, payType: 0, canWatch: true, isUnlocked: false, videoUrl: 'v3/ch1.m3u8' },
+    chapters: [
+      { id: 501, title: '测试短剧-第1集', currentEpisode: 1, mediaTime: 95, payType: 0, canWatch: true, isUnlocked: false, videoUrl: 'v3/ch1.m3u8' },
+      { id: 502, title: '测试短剧-第2集', currentEpisode: 2, mediaTime: 110, payType: 2, canWatch: false, isUnlocked: false, videoUrl: 'v3/ch2.m3u8' }
+    ]
   } }
 };
 const calls = [];
+const store = Object.create(null);
 const IMG_KEY = [50, 48, 49, 57, 121, 115, 97, 112, 112, 55, 53, 50, 55];
 const encryptedCover = (() => {
   const b = new Uint8Array(200);
@@ -28,16 +39,23 @@ const encryptedCover = (() => {
 const sandbox = {
   console: { log() {} }, Date, Math, JSON, Object, Array, String, Number, parseInt, isFinite,
   encodeURIComponent, decodeURIComponent, escape, unescape, TextDecoder, TextEncoder, Uint8Array,
-  Widget: { http: {
-    async post(url, body, options) {
-      const p = new URL(url).pathname;
-      calls.push({ p, body, headers: options && options.headers });
-      return { statusCode: 200, data: fixtures[p] };
+  Widget: {
+    storage: {
+      get: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null,
+      set: (k, v) => { store[k] = v; },
+      remove: k => { delete store[k]; }
     },
-    async get(url) {
-      return { statusCode: 200, data: Array.from(encryptedCover) };
+    http: {
+      async post(url, body, options) {
+        const p = new URL(url).pathname;
+        calls.push({ p, body, headers: options && options.headers });
+        return { statusCode: 200, data: fixtures[p] };
+      },
+      async get(url) {
+        return { statusCode: 200, data: Array.from(encryptedCover) };
+      }
     }
-  } }
+  }
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
@@ -46,7 +64,7 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.serifan.rex');
-  assert.equal(meta.version, '0.1.4');
+  assert.equal(meta.version, '0.2.0');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
   assert.equal(meta.modules.filter(x => x.type === 'stream').length, 1);
 
@@ -66,11 +84,84 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
   assert.match(detail.videoUrl, /\/api\/app\/media\/h5\/m3u8\/v3\/test\.m3u8\?token=/);
   assert.match(detail.videoUrl, /&line=1$/);
   assert.equal(detail.episodeItems.length, 1);
+  assert.equal(detail.relatedItems.length, 1);
+  assert.equal(detail.relatedItems[0].id, 'slf:201');
 
-  const resources = await sandbox.loadResource({ link: 'slf:101' });
+  const resources = await sandbox.loadResource({ link: 'slf:101', playerType: 'app' });
   assert.equal(resources.length, 3);
   assert.deepEqual(JSON.parse(JSON.stringify(resources.map(x => x.name))), ['线路一', '线路二', '海外线路']);
   assert.match(resources[2].url, /&line=3$/);
+  assert.equal(resources[0].description, '02:00');
+  assert.equal(resources[0].playerType, 'app');
+
+  // 聚合播放不得劫持 TMDB 数字 ID 或其他模块链接
+  const beforeForeign = calls.length;
+  assert.deepEqual(JSON.parse(JSON.stringify(await sandbox.loadResource({ id: '550', type: 'movie', tmdbId: '550' }))), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(await sandbox.loadResource({ id: 'ywy:24837', link: 'ywy:24837' }))), []);
+  assert.equal(calls.length, beforeForeign);
+
+  // 游客登录应跨调用复用（仅登录 1 次）
+  assert.equal(calls.filter(x => x.p === '/api/app/login/guest').length, 1);
+
+  // 短剧分类使用独立 playlet 前缀和 /api/app/playlet/play
+  fixtures['/api/app/media/video/list'] = { code: 200, hash: false, data: { mediaList: [{ id: 9001, title: '测试短剧', episode: { id: 9001, count: 2 }, videoUrl: '', playTime: 0 }] } };
+  const dramas = await sandbox.loadCategory({ mediaType: '8', sort: '1', page: '1', coverMode: 'off' });
+  assert.equal(dramas[0].link, 'slf:playlet:9001');
+  assert.equal(dramas[0].subtitle, '短剧 · 共 2 集');
+  const dramaDetail = await sandbox.loadDetail('slf:playlet:9001');
+  assert.equal(dramaDetail.episodeItems.length, 2);
+  assert.match(dramaDetail.episodeItems[0].videoUrl, /v3\/ch1\.m3u8/);
+  assert.equal(dramaDetail.episodeItems[1].videoUrl, undefined);
+  assert.match(dramaDetail.episodeItems[1].title, /需解锁/);
+  const ch1Res = await sandbox.loadResource({ link: 'slf:playlet:9001:501' });
+  assert.equal(ch1Res.length, 1);
+  assert.match(ch1Res[0].url, /v3\/ch1\.m3u8/);
+  await assert.rejects(() => sandbox.loadResource({ link: 'slf:playlet:9001:502' }), /解锁/);
+
+  // 模拟真实 Rex Widget.http.request：Range 探测超大图直接跳过、正常图用 base64Data 解密
+  const reqCalls = [];
+  const reqSandbox = {
+    console: { log() {} }, Date, Math, JSON, Object, Array, String, Number, parseInt, isFinite,
+    encodeURIComponent, decodeURIComponent, escape, unescape, TextDecoder, TextEncoder, Uint8Array,
+    Widget: {
+      storage: {
+        get: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null,
+        set: (k, v) => { store[k] = v; },
+        remove: k => { delete store[k]; }
+      },
+      http: {
+        async request(opts) {
+          reqCalls.push(opts);
+          if (opts.url.includes('big.webp')) {
+            return { statusCode: 206, headers: { 'content-range': 'bytes 0-0/8580000' }, data: '' };
+          }
+          if (opts.url.includes('small.webp')) {
+            if (opts.headers && opts.headers.Range) {
+              return { statusCode: 206, headers: { 'content-range': 'bytes 0-0/200' }, data: '' };
+            }
+            return { statusCode: 200, headers: { 'content-length': '200' }, data: Buffer.from(encryptedCover).toString('base64') };
+          }
+          return { statusCode: 200, data: { code: 200, hash: false, data: { mediaList: [
+            { id: 301, title: '大图', coverImg: 'v3/big.webp' },
+            { id: 302, title: '小图', coverImg: 'v3/small.webp' }
+          ] } } };
+        }
+      }
+    }
+  };
+  reqSandbox.globalThis = reqSandbox;
+  vm.createContext(reqSandbox);
+  vm.runInContext(source, reqSandbox, { filename: 'serifan-rex.js', timeout: 3000 });
+  const reqList = await reqSandbox.loadLatest({ page: '1', coverMode: 'first6' });
+  assert.equal(reqList[0].posterPath, undefined);
+  assert.match(reqList[1].posterPath, /^data:image\/webp;base64,/);
+  assert.equal(reqCalls.filter(c => c.url.includes('big.webp')).length, 1);
+  assert.equal(reqCalls.filter(c => c.url.includes('small.webp')).length, 2);
+  assert.equal(reqCalls.find(c => c.url.includes('small.webp')).decodable, false);
+  assert.equal(reqCalls.find(c => c.url.includes('small.webp')).base64Data, true);
+  assert.equal(reqCalls.find(c => c.url.includes('small.webp')).timeout, 8);
+  // 跨沙箱复用 storage 里的游客 token，不重新登录
+  assert.equal(reqCalls.filter(c => c.url.includes('/api/app/login/guest')).length, 0);
 
   const login = calls.find(x => x.p === '/api/app/login/guest');
   assert.ok(login.headers['x-api-key'].includes('sign='));

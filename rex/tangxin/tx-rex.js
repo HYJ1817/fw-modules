@@ -1,19 +1,23 @@
-/* 糖心 Vlog · Rex 1.0.2
+/* 糖心 Vlog · Rex 1.0.3
  * 配套 Quantumult X 本地桥；不在模块里存储游客凭据或签名播放地址。
  * 模块 ID 与 txqx: 条目身份保持兼容。 */
 var WidgetMetadata = {
   id: "hyj1817.tx.qx.home",
   title: "糖心 Vlog",
-  version: "1.0.2",
+  version: "1.0.3",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "视频分类、创作者搜索和多线路播放。需配套 Quantumult X 桥接脚本。",
   site: "https://txscript.pages.dev/tx-rex/v1",
   detailCacheDuration: 0,
-  globalParams: [{
-    name: "showCovers", title: "显示封面", type: "enumeration", value: "enabled",
-    enumOptions: [{ title: "显示", value: "enabled" }, { title: "关闭（省流量）", value: "disabled" }]
-  }],
+  globalParams: [
+    { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled",
+      enumOptions: [{ title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }] },
+    { name: "showCovers", title: "显示封面", type: "enumeration", value: "enabled",
+      enumOptions: [{ title: "显示", value: "enabled" }, { title: "关闭（省流量）", value: "disabled" }] },
+    { name: "playerType", title: "播放器偏好", type: "enumeration", value: "auto",
+      enumOptions: [{ title: "自动", value: "auto" }, { title: "系统播放器", value: "system" }, { title: "软件解码", value: "app" }] }
+  ],
   modules: [
     { id: "featured", title: "精选", functionName: "loadFeatured", type: "video", cacheDuration: 0,
       params: [{ name: "page", title: "页码", type: "page", value: "1" }] },
@@ -108,6 +112,26 @@ async function txGet(path, query) {
   return body;
 }
 
+function txDuration(value) {
+  if (typeof value === "number") return isFinite(value) && value > 0 ? value : 0;
+  var text = String(value == null ? "" : value).trim();
+  if (!text) return 0;
+  if (/^\d+(?:\.\d+)?$/.test(text)) {
+    var num = Number(text);
+    return isFinite(num) && num > 0 ? num : 0;
+  }
+  var parts = text.split(":"), total = 0;
+  if (parts.length < 2 || parts.length > 3) return 0;
+  for (var i = 0; i < parts.length; i++) {
+    if (!/^[0-9]{1,3}$/.test(parts[i])) return 0;
+    total = total * 60 + Number(parts[i]);
+  }
+  return total;
+}
+function txPlayerType(params) {
+  var value = String((params && params.playerType) || "auto").toLowerCase();
+  return (value === "system" || value === "app") ? value : "";
+}
 function txItem(raw, params) {
   if (!raw || typeof raw !== "object") return null;
   var id = txId(raw.id);
@@ -117,8 +141,8 @@ function txItem(raw, params) {
   var description = txClean(raw.description, 3000);
   if (description) item.description = description;
   if (typeof raw.creator === "string" && txClean(raw.creator, 100)) item.subtitle = "创作者：" + txClean(raw.creator, 100);
-  var duration = typeof raw.duration === "number" || typeof raw.duration === "string" ? Number(raw.duration) : NaN;
-  if (isFinite(duration) && duration > 0) item.duration = duration;
+  var duration = txDuration(raw.duration);
+  if (duration > 0) item.duration = duration;
   // 只让 Rex 加载本机 QX 生成的封面 URL，不接收任意上游图片地址。
   if ((!params || params.showCovers !== "disabled") && typeof raw.cover === "string" && raw.cover.length <= 4096 && raw.cover.indexOf(TXQX_BASE + "/cover?") === 0 && !/[\s\\#]/.test(raw.cover)) item.posterPath = raw.cover;
   return item;
@@ -203,20 +227,24 @@ function txHeaders(raw) {
 }
 async function loadResource(params) {
   params = params || {};
+  if (String(params.multiSource || "").toLowerCase() === "disabled") return [];
   // 按官方上下文读取 link / id；不接受任意 URL，也不把其他模块的数字 ID 当作本模块条目。
   var id = txParseLink(params.link) || txParseLink(params.id);
   if (!id) throw txError("没有有效的 txqx 资源链接，请从本模块重新打开详情。");
   // 线路入口不显示封面，也不缓存签名地址。
   var raw = await txDetail(id, false);
+  var pType = txPlayerType(params);
   var resources = [];
   for (var i = 0; i < raw.streams.length; i++) {
     var stream = raw.streams[i];
     if (!stream || !txHttpUrl(stream.url)) continue;
-    resources.push({
+    var entry = {
       name: txClean(stream.name, 100) || "线路 " + (i + 1),
       url: stream.url,
       customHeaders: txHeaders(stream.headers)
-    });
+    };
+    if (pType) entry.playerType = pType;
+    resources.push(entry);
   }
   if (!resources.length) throw txError("当前内容暂无可播放线路，可能已下架或桥接暂不支持，请刷新后重试。");
   return resources;

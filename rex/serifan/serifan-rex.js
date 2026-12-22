@@ -1,14 +1,14 @@
-/* 涩里番 · Rex 0.1.0
- * 直连站点 API，游客会话独立；不读取、不上传用户账号凭据。
- * 列表、搜索、详情与多线路播放；封面为站点加密图，暂不展示。
+/* 涩里番 · Rex 0.2.0
+ * 直连站点 API，游客会话独立（持久化至 Widget.storage）；不读取、不上传用户账号凭据。
+ * 列表、分类（含短剧 /api/app/playlet/play）、搜索、详情、合集推荐、封面解密与多线路播放。
  */
 var WidgetMetadata = {
   id: "hyj1817.serifan.rex",
   title: "涩里番",
-  version: "0.1.4",
+  version: "0.2.0",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
-  description: "热门、分类、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
+  description: "热门、分类（含短剧分集）、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
   site: "https://dvfu3r1d1g0kn.cloudfront.net",
   detailCacheDuration: 0,
   globalParams: [
@@ -18,14 +18,17 @@ var WidgetMetadata = {
     { name: "coverMode", title: "封面", type: "enumeration", value: "first6", enumOptions: [
       { title: "前 6 条", value: "first6" }, { title: "前 3 条", value: "first3" },
       { title: "全部（较慢）", value: "all" }, { title: "关闭", value: "off" }
+    ] },
+    { name: "playerType", title: "播放器偏好", type: "enumeration", value: "auto", enumOptions: [
+      { title: "自动", value: "auto" }, { title: "系统播放器", value: "system" }, { title: "软件解码", value: "app" }
     ] }
   ],
   modules: [
-    { id: "hot", title: "热门", functionName: "loadHot", type: "video", cacheDuration: 0,
+    { id: "hot", title: "热门", functionName: "loadHot", type: "video", cacheDuration: 300,
       params: [{ name: "page", title: "页码", type: "page", value: "1" }] },
-    { id: "latest", title: "最新", functionName: "loadLatest", type: "video", cacheDuration: 0,
+    { id: "latest", title: "最新", functionName: "loadLatest", type: "video", cacheDuration: 300,
       params: [{ name: "page", title: "页码", type: "page", value: "1" }] },
-    { id: "categories", title: "分类", functionName: "loadCategory", type: "video", cacheDuration: 0,
+    { id: "categories", title: "分类", functionName: "loadCategory", type: "video", cacheDuration: 300,
       params: [
         { name: "mediaType", title: "类型", type: "enumeration", value: "1", enumOptions: [
           { title: "视频", value: "1" }, { title: "抖音", value: "2" }, { title: "动漫", value: "3" },
@@ -39,6 +42,10 @@ var WidgetMetadata = {
     { id: "searchVideos", title: "搜索", functionName: "search", type: "video", cacheDuration: 0,
       params: [
         { name: "keyword", title: "关键词", type: "input" },
+        { name: "mediaType", title: "类型", type: "enumeration", value: "1", enumOptions: [
+          { title: "视频", value: "1" }, { title: "抖音", value: "2" }, { title: "动漫", value: "3" },
+          { title: "短剧", value: "8" }
+        ] },
         { name: "page", title: "页码", type: "page", value: "1" }
       ] },
     { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0, params: [] }
@@ -46,18 +53,80 @@ var WidgetMetadata = {
   search: { id: "search", title: "涩里番搜索", functionName: "search",
     params: [
       { name: "keyword", title: "关键词", type: "input" },
+      { name: "mediaType", title: "类型", type: "enumeration", value: "1", enumOptions: [
+        { title: "视频", value: "1" }, { title: "抖音", value: "2" }, { title: "动漫", value: "3" },
+        { title: "短剧", value: "8" }
+      ] },
       { name: "page", title: "页码", type: "page", value: "1" }
     ] }
 };
 
 var SLF_BASE = "https://dvfu3r1d1g0kn.cloudfront.net";
 var SLF_UA = "DevType=ayase mobile;SysType=h5_android;Ver=2.1.2;BuildID=Chrome 156.0.8078.47";
+var SLF_BROWSER_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 var SLF_RESP_KEY = "vEukA&w15z4VAD3kAY#fkL#rBnU!WDhN";
 var SLF_REQ_KEY = "jR6dO6fT1yD9zY7u";
 var SLF_LINK = "slf:";
+var SLF_PLAYLET_PREFIX = "slf:playlet:";
 var SLF_IMG_HOST = "https://wiycpic.xqzrsn.cn/";
 var SLF_IMG_KEY = [50, 48, 49, 57, 121, 115, 97, 112, 112, 55, 53, 50, 55];
+var SLF_COVER_MAX_BYTES = 300000;
+var SLF_GUEST_KEY = "slf_guest_v1";
+var SLF_PREFS_KEY = "slf_prefs_v1";
+var SLF_GUEST_TTL = 20 * 60 * 1000;
 var slfTokenCache = null;
+var slfGuestFlight = null;
+
+function slfStorageGet(key) {
+  try {
+    if (Widget.storage && typeof Widget.storage.get === "function") return Widget.storage.get(key);
+  } catch (e) {}
+  return null;
+}
+function slfStorageSet(key, value) {
+  try {
+    if (Widget.storage && typeof Widget.storage.set === "function") Widget.storage.set(key, value);
+  } catch (e) {}
+}
+function slfStorageRemove(key) {
+  try {
+    if (Widget.storage && typeof Widget.storage.remove === "function") Widget.storage.remove(key);
+  } catch (e) {}
+}
+function slfSavePrefs(params) {
+  if (!params || typeof params !== "object") return;
+  var cur = slfReadPrefs();
+  var changed = false;
+  if (typeof params.coverMode === "string" && ["first6", "first3", "all", "off"].indexOf(params.coverMode) >= 0 && cur.coverMode !== params.coverMode) {
+    cur.coverMode = params.coverMode; changed = true;
+  }
+  if (typeof params.playerType === "string" && ["auto", "system", "app"].indexOf(params.playerType) >= 0 && cur.playerType !== params.playerType) {
+    cur.playerType = params.playerType; changed = true;
+  }
+  if (changed) slfStorageSet(SLF_PREFS_KEY, cur);
+}
+function slfReadPrefs() {
+  var saved = slfStorageGet(SLF_PREFS_KEY);
+  if (typeof saved === "string") {
+    try { saved = JSON.parse(saved); } catch (e) { saved = null; }
+  }
+  return (saved && typeof saved === "object" && !Array.isArray(saved)) ? { coverMode: saved.coverMode || "", playerType: saved.playerType || "" } : { coverMode: "", playerType: "" };
+}
+function slfPlayerType(params) {
+  var value = String((params && params.playerType) || slfReadPrefs().playerType || "auto").toLowerCase();
+  return (value === "system" || value === "app") ? value : "";
+}
+function slfFormatDuration(sec) {
+  var n = Math.floor(Number(sec));
+  if (!isFinite(n) || n <= 0) return "";
+  var h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+  function pad(v) { return v < 10 ? "0" + v : String(v); }
+  return h > 0 ? (h + ":" + pad(m) + ":" + pad(s)) : (pad(m) + ":" + pad(s));
+}
+function slfHttpErrCode(err) {
+  var match = /\bHTTP\s+(\d{3})\b/i.exec(String((err && err.message) || ""));
+  return match ? match[1] : "";
+}
 
 function slfClean(value, max) {
   var text = String(value == null ? "" : value).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
@@ -69,22 +138,37 @@ function slfId(value) {
   return /^[0-9]{1,18}$/.test(id) ? id : "";
 }
 function slfLink(id) { return SLF_LINK + id; }
-function slfParseLink(value) {
-  if (typeof value !== "string") return "";
+function slfPlayletLink(playletId, chapterId) {
+  return SLF_PLAYLET_PREFIX + playletId + (chapterId ? ":" + chapterId : "");
+}
+function slfParseTarget(value) {
+  if (typeof value !== "string") return null;
   var text = value.trim();
   if (/^slf%3a/i.test(text)) {
-    try { text = decodeURIComponent(text); } catch (e) { return ""; }
+    try { text = decodeURIComponent(text); } catch (e) { return null; }
   }
-  return text.indexOf(SLF_LINK) === 0 ? slfId(text.slice(SLF_LINK.length)) : "";
+  if (text.indexOf(SLF_PLAYLET_PREFIX) === 0) {
+    var parts = text.slice(SLF_PLAYLET_PREFIX.length).split(":");
+    var pid = slfId(parts[0]);
+    if (!pid) return null;
+    if (parts.length === 1) return { kind: "playlet", id: pid, chapterId: "" };
+    if (parts.length === 2) {
+      var cid = slfId(parts[1]);
+      return cid ? { kind: "playlet", id: pid, chapterId: cid } : null;
+    }
+    return null;
+  }
+  if (text.indexOf(SLF_LINK) === 0) {
+    var id = slfId(text.slice(SLF_LINK.length));
+    return id ? { kind: "media", id: id, chapterId: "" } : null;
+  }
+  return null;
 }
 function slfPage(params) {
   var raw = String(params && params.page != null ? params.page : "1").trim();
   return /^[1-9][0-9]{0,6}$/.test(raw) ? raw : "1";
 }
 function slfError(message) { return new Error("涩里番：" + message); }
-function slfHttpUrl(value) {
-  return typeof value === "string" && /^https?:\/\/[^\s/?#@]+(?:[/?#][^\s]*)?$/i.test(value) && !/[\u0000-\u001f\u007f]/.test(value);
-}
 
 var SLF_B64MAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   function slfB64Decode(str) {
@@ -113,19 +197,7 @@ var SLF_B64MAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
     return out.slice(0, sig);
   }
 
-  function slfB64Encode(bytes) {
-    var out = '', i, v;
-    for (i = 0; i < bytes.length; i += 3) {
-      v = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0);
-      out += SLF_B64MAP.charAt((v >> 18) & 63) + SLF_B64MAP.charAt((v >> 12) & 63);
-      out += i + 1 < bytes.length ? SLF_B64MAP.charAt((v >> 6) & 63) : '=';
-      out += i + 2 < bytes.length ? SLF_B64MAP.charAt(v & 63) : '=';
-    }
-    return out;
-  }
-
-  
-  var SLF_K256 = [
+var SLF_K256 = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
     0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
@@ -419,15 +491,22 @@ async function slfPost(path, body, token, ua) {
   if (typeof ua !== "string") ua = SLF_UA;
   var headers = {
     "Content-Type": "application/json",
+    "User-Agent": SLF_BROWSER_UA,
     "X-User-Agent": ua,
     "Authorization": token || "",
     "x-api-key": slfSign(token || "", path, ua)
   };
+  var payload = JSON.stringify(body || {});
   var response;
   try {
-    response = await Widget.http.post(SLF_BASE + path, JSON.stringify(body || {}), { headers: headers, timeout: 20000 });
+    if (typeof Widget.http.request === "function") {
+      response = await Widget.http.request({ url: SLF_BASE + path, method: "POST", data: payload, headers: headers, timeout: 20 });
+    } else {
+      response = await Widget.http.post(SLF_BASE + path, payload, { headers: headers });
+    }
   } catch (e) {
-    throw slfError("请求失败，请检查网络或代理");
+    var code = slfHttpErrCode(e);
+    throw slfError(code ? "接口返回 HTTP " + code : "请求失败，请检查网络或代理");
   }
   var status = Number(response && response.statusCode);
   if (status >= 400) throw slfError("接口返回 HTTP " + status);
@@ -444,19 +523,51 @@ async function slfPost(path, body, token, ua) {
   return data;
 }
 
+function slfLoadGuestCache() {
+  if (slfTokenCache && slfTokenCache.exp > Date.now() && slfTokenCache.token) return slfTokenCache;
+  var saved = slfStorageGet(SLF_GUEST_KEY);
+  if (typeof saved === "string") {
+    try { saved = JSON.parse(saved); } catch (e) { saved = null; }
+  }
+  if (saved && typeof saved === "object" && typeof saved.token === "string" && saved.token && Number(saved.exp) > Date.now()) {
+    slfTokenCache = { token: saved.token, devID: typeof saved.devID === "string" && saved.devID ? saved.devID : ("slf-rex-" + slfNonce()), exp: Number(saved.exp) };
+    return slfTokenCache;
+  }
+  if (saved && typeof saved === "object" && typeof saved.devID === "string" && saved.devID) {
+    slfTokenCache = { token: "", devID: saved.devID, exp: 0 };
+  }
+  return null;
+}
+function slfClearGuestToken() {
+  var devID = slfTokenCache && slfTokenCache.devID ? slfTokenCache.devID : "";
+  slfTokenCache = devID ? { token: "", devID: devID, exp: 0 } : null;
+  if (devID) slfStorageSet(SLF_GUEST_KEY, { token: "", devID: devID, exp: 0 });
+  else slfStorageRemove(SLF_GUEST_KEY);
+}
 async function slfGuest() {
-  if (slfTokenCache && slfTokenCache.exp > Date.now()) return slfTokenCache.token;
-  var r = await slfPost("/api/app/login/guest", { devID: "slf-rex-" + Date.now(), affCode: "{}" }, "");
-  if (!r || r.code !== 200 || !r.data || !r.data.token) throw slfError("游客登录失败");
-  slfTokenCache = { token: r.data.token, exp: Date.now() + 20 * 60 * 1000 };
-  return slfTokenCache.token;
+  var cached = slfLoadGuestCache();
+  if (cached && cached.token) return cached.token;
+  if (slfGuestFlight) return await slfGuestFlight;
+  var devID = (slfTokenCache && slfTokenCache.devID) ? slfTokenCache.devID : ("slf-rex-" + slfNonce());
+  slfGuestFlight = (async function () {
+    var r = await slfPost("/api/app/login/guest", { devID: devID, affCode: "{}" }, "");
+    if (!r || r.code !== 200 || !r.data || !r.data.token) throw slfError("游客登录失败");
+    slfTokenCache = { token: String(r.data.token), devID: devID, exp: Date.now() + SLF_GUEST_TTL };
+    slfStorageSet(SLF_GUEST_KEY, slfTokenCache);
+    return slfTokenCache.token;
+  })();
+  try {
+    return await slfGuestFlight;
+  } finally {
+    slfGuestFlight = null;
+  }
 }
 
 async function slfApi(path, body) {
   var token = await slfGuest();
   var r = await slfPost(path, body, token);
   if (r.code === 1002) {
-    slfTokenCache = null;
+    slfClearGuestToken();
     token = await slfGuest();
     r = await slfPost(path, body, token);
   }
@@ -509,7 +620,7 @@ function slfB64Fast(bytes) {
   if (!bytes || !bytes.length) return "";
   var len = bytes.length, i, v, out = [];
   if (typeof btoa === "function") {
-    var chunk = 0x8000, parts = [];
+    var chunk = 0x2000, parts = [];
     for (i = 0; i < len; i += chunk) {
       var sub = bytes.subarray ? bytes.subarray(i, i + chunk) : Array.prototype.slice.call(bytes, i, i + chunk);
       parts.push(String.fromCharCode.apply(null, sub));
@@ -538,42 +649,86 @@ function slfB64Fast(bytes) {
     buf[p++] = SLF_B64MAP.charCodeAt((v >> 6) & 63);
     buf[p++] = 61;
   }
-  var text = "", chunkOut = 0x8000;
+  var text = "", chunkOut = 0x2000;
   for (i = 0; i < p; i += chunkOut) text += String.fromCharCode.apply(null, buf.subarray(i, i + chunkOut));
   return text;
+}
+function slfHeaderValue(headers, name) {
+  if (!headers || typeof headers !== "object") return "";
+  var target = name.toLowerCase();
+  for (var key in headers) {
+    if (Object.prototype.hasOwnProperty.call(headers, key) && key.toLowerCase() === target) return String(headers[key] || "");
+  }
+  return "";
+}
+function slfResponseTotalSize(response) {
+  var headers = response && response.headers;
+  var cr = slfHeaderValue(headers, "content-range");
+  var match = /\/(\d+)\s*$/.exec(cr);
+  if (match) return Number(match[1]);
+  var cl = slfHeaderValue(headers, "content-length");
+  return /^\d+$/.test(cl.trim()) ? Number(cl.trim()) : 0;
+}
+function slfExtractBytes(response) {
+  var raw = response && (response.data !== undefined ? response.data : response);
+  if (response && typeof response.base64Data === "string" && response.base64Data) raw = response.base64Data;
+  if (raw && typeof raw === "object" && typeof raw.base64Data === "string" && raw.base64Data) raw = raw.base64Data;
+  return slfToBytes(raw);
 }
 async function slfCoverDataUri(path) {
   if (!path || typeof path !== "string") return "";
   var url = /^https?:\/\//i.test(path) ? path : SLF_IMG_HOST + path.replace(/^\/+/, "");
-  var response;
-  try {
-    response = await Widget.http.get(url, { headers: { Accept: "image/*" }, responseType: "arraybuffer", timeout: 15000 });
-  } catch (e) {
+  var response = null;
+  if (typeof Widget.http.request === "function") {
+    // 先发 1 字节 Range 探测总大小，跳过超限大图，避免下载数 MB 后丢弃。
     try {
-      response = await Widget.http.get(url, { headers: { Accept: "image/*" }, timeout: 15000 });
-    } catch (e2) {
+      var probe = await Widget.http.request({
+        url: url, method: "GET", headers: { Accept: "image/*", Range: "bytes=0-0" },
+        timeout: 8, decodable: false, base64Data: true
+      });
+      var probeStatus = Number(probe && probe.statusCode);
+      var total = slfResponseTotalSize(probe);
+      if (total > SLF_COVER_MAX_BYTES) return "";
+      if (probeStatus === 200) response = probe;
+    } catch (e) {
+      return "";
+    }
+    if (!response) {
+      try {
+        response = await Widget.http.request({
+          url: url, method: "GET", headers: { Accept: "image/*" },
+          timeout: 10, decodable: false, base64Data: true
+        });
+      } catch (e2) {
+        return "";
+      }
+    }
+  } else {
+    try {
+      response = await Widget.http.get(url, { headers: { Accept: "image/*" }, base64Data: true });
+    } catch (e3) {
       return "";
     }
   }
-  var raw = response && (response.data !== undefined ? response.data : response);
-  if (response && typeof response.base64Data === "string") raw = response.base64Data;
-  if (raw && typeof raw === "object" && typeof raw.base64Data === "string") raw = raw.base64Data;
-  var bytes = slfToBytes(raw);
-  if (!bytes || bytes.length < 32) return "";
-  if (bytes.length > 300000) return "";
+  var totalSize = slfResponseTotalSize(response);
+  if (totalSize > SLF_COVER_MAX_BYTES) return "";
+  var bytes = slfExtractBytes(response);
+  if (!bytes || bytes.length < 32 || bytes.length > SLF_COVER_MAX_BYTES) return "";
   bytes = slfDecryptImage(bytes);
   var mime = slfImageMime(bytes);
   if (!mime) return "";
   return "data:" + mime + ";base64," + slfB64Fast(bytes);
 }
 async function slfAttachCovers(items, raws, params, detail) {
-  var mode = String((params && params.coverMode) || "first6");
-  var limit = detail ? 1 : (mode === "all" ? items.length : mode === "first3" ? 3 : mode === "off" ? 0 : 6);
+  var mode = String((params && params.coverMode) || slfReadPrefs().coverMode || "first6");
+  if (mode === "off") return items;
+  var limit = detail ? 1 : (mode === "all" ? items.length : mode === "first3" ? 3 : 6);
   var jobs = [];
   for (var i = 0; i < items.length && i < limit; i++) {
     (function (item, raw) {
-      if (!item || !raw || !raw.coverImg) return;
-      jobs.push(slfCoverDataUri(raw.coverImg).then(function (uri) {
+      var cover = raw && (raw.coverImg || raw.cover);
+      if (!item || !cover) return;
+      jobs.push(slfCoverDataUri(cover).then(function (uri) {
         if (uri) { item.posterPath = uri; if (detail) item.detailPoster = uri; }
       }).catch(function () {}));
     })(items[i], raws[i]);
@@ -582,43 +737,47 @@ async function slfAttachCovers(items, raws, params, detail) {
   return items;
 }
 
-function slfItem(raw) {
+function slfIsPlayletRaw(raw, mediaType) {
+  if (String(mediaType || "") === "8") return true;
+  if (!raw || typeof raw !== "object") return false;
+  var ep = raw.episode;
+  return !!(ep && Number(ep.id) > 0 && !raw.videoUrl);
+}
+function slfItem(raw, mediaType) {
   if (!raw || typeof raw !== "object") return null;
-  var id = slfId(raw.id), title = slfClean(raw.title, 240);
+  var id = slfId(raw.id), title = slfClean(raw.title || raw.name, 240);
   if (!id || !title) return null;
-  var item = { id: slfLink(id), type: "url", mediaType: "tv", title: title, link: slfLink(id) };
+  var isPlaylet = slfIsPlayletRaw(raw, mediaType);
+  var link = isPlaylet ? slfPlayletLink(id) : slfLink(id);
+  var item = { id: link, type: "url", mediaType: "tv", title: title, link: link };
   var desc = slfClean(raw.desc || raw.description, 1000);
   if (desc) item.description = desc;
-  var duration = Number(raw.playTime);
+  var duration = Number(raw.playTime || raw.mediaTime);
   if (isFinite(duration) && duration > 0) item.duration = duration;
+  if (isPlaylet) {
+    var count = Number((raw.episode && raw.episode.count) || raw.totalEpisode || 0);
+    item.subtitle = count > 0 ? ("短剧 · 共 " + count + " 集") : "短剧";
+  }
   return item;
 }
-function slfItems(list) {
-  var out = [], seen = {}, i;
-  if (!Array.isArray(list)) return out;
-  for (i = 0; i < list.length; i++) {
-    var item = slfItem(list[i]);
-    if (item && !seen[item.id]) { seen[item.id] = true; out.push(item); }
-  }
-  return out;
-}
-function slfItemsWithRaw(list) {
+function slfItemsWithRaw(list, mediaType) {
   var items = [], raws = [], seen = {}, i;
   if (!Array.isArray(list)) return { items: items, raws: raws };
   for (i = 0; i < list.length; i++) {
-    var item = slfItem(list[i]);
+    var item = slfItem(list[i], mediaType);
     if (item && !seen[item.id]) { seen[item.id] = true; items.push(item); raws.push(list[i]); }
   }
   return { items: items, raws: raws };
 }
 
 async function slfVideoList(mediaType, sort, params) {
+  slfSavePrefs(params);
   var page = slfPage(params);
   var data = await slfApi("/api/app/media/video/list", {
     pageSize: 24, pageNum: Number(page), mediaType: Number(mediaType),
     sort: Number(sort), tagId: 0, payType: 1, mediaTime: 4
   });
-  var pair = slfItemsWithRaw(data.mediaList || []);
+  var pair = slfItemsWithRaw(data.mediaList || [], mediaType);
   await slfAttachCovers(pair.items, pair.raws, params);
   return pair.items;
 }
@@ -635,12 +794,15 @@ async function loadCategory(params) {
 
 async function search(params) {
   params = params || {};
+  slfSavePrefs(params);
   var keyword = slfClean(params.keyword, 80);
   if (!keyword) return [];
+  var mediaType = slfClean(params.mediaType, 8) || "1";
+  if (["1", "2", "3", "8"].indexOf(mediaType) < 0) mediaType = "1";
   var data = await slfApi("/api/app/search/details", {
-    pageSize: 24, pageNum: Number(slfPage(params)), sort: 0, content: keyword, mediaType: 1
+    pageSize: 24, pageNum: Number(slfPage(params)), sort: 0, content: keyword, mediaType: Number(mediaType)
   });
-  var pair = slfItemsWithRaw(data.mediaList || []);
+  var pair = slfItemsWithRaw(data.mediaList || [], mediaType);
   await slfAttachCovers(pair.items, pair.raws, params);
   return pair.items;
 }
@@ -650,6 +812,22 @@ async function slfPlay(id) {
   if (!data || typeof data !== "object" || !data.mediaInfo) throw slfError("详情为空");
   return data;
 }
+async function slfPlayletPlay(playletId, chapterId) {
+  var body = { playletId: Number(playletId) };
+  if (chapterId) body.chapterId = Number(chapterId);
+  var data = await slfApi("/api/app/playlet/play", body);
+  if (!data || typeof data !== "object" || !data.playlet) throw slfError("短剧详情为空");
+  return data;
+}
+function slfChapterAllowed(chapter) {
+  if (!chapter || typeof chapter !== "object") return false;
+  if (Number(chapter.payType || 0) === 0) return true;
+  return chapter.isUnlocked === true || chapter.isBought === true || chapter.canWatch === true;
+}
+function slfPickLines(data) {
+  var lines = Array.isArray(data && data.lines) && data.lines.length ? data.lines : [{ id: 1, name: "线路一" }];
+  return lines;
+}
 function slfM3u8(videoUrl, line) {
   if (!slfTokenCache || !slfTokenCache.token) throw slfError("会话未就绪");
   var path = "/api/app/media/h5/m3u8/" + videoUrl;
@@ -658,20 +836,107 @@ function slfM3u8(videoUrl, line) {
   if (line != null && line !== "") url += "&line=" + encodeURIComponent(String(line));
   return url;
 }
+function slfBuildResources(videoUrl, data, duration, params) {
+  var lines = slfPickLines(data);
+  var pType = slfPlayerType(params);
+  var durText = slfFormatDuration(duration);
+  var out = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (!line || line.id == null) continue;
+    var entry = { name: slfClean(line.name, 60) || ("线路 " + (i + 1)), url: slfM3u8(videoUrl, line.id) };
+    if (durText) entry.description = durText;
+    if (pType) entry.playerType = pType;
+    out.push(entry);
+  }
+  return out;
+}
+
+async function slfLoadPlayletDetail(target) {
+  var data = await slfPlayletPlay(target.id, target.chapterId);
+  var pl = data.playlet || {};
+  var pid = slfId(pl.id || target.id) || target.id;
+  var chapters = Array.isArray(data.chapters) ? data.chapters : [];
+  var cur = data.currentChapter || chapters[0] || null;
+  var pType = slfPlayerType(null);
+  var item = {
+    id: slfPlayletLink(pid),
+    type: "url",
+    mediaType: "tv",
+    title: slfClean(pl.title, 240) || ("短剧 " + pid),
+    link: slfPlayletLink(pid)
+  };
+  var desc = slfClean(pl.desc, 1000);
+  if (desc) item.description = desc;
+  var total = Number(pl.totalEpisode || chapters.length || 0);
+  if (total > 0) item.subtitle = "短剧 · 共 " + total + " 集";
+  item.episodeItems = [];
+  var firstPlayableUrl = "";
+  var lines = slfPickLines(data);
+  for (var i = 0; i < chapters.length; i++) {
+    var ch = chapters[i];
+    if (!ch || typeof ch !== "object") continue;
+    var cid = slfId(ch.id);
+    if (!cid) continue;
+    var epNo = Number(ch.currentEpisode || (i + 1));
+    var epLink = slfPlayletLink(pid, cid);
+    var epTitle = slfClean(ch.title, 180) || ("第 " + epNo + " 集");
+    var allowed = slfChapterAllowed(ch);
+    var ep = {
+      id: epLink, type: "url", mediaType: "tv",
+      title: allowed ? epTitle : (epTitle + "（需解锁）"),
+      episode: isFinite(epNo) && epNo > 0 ? Math.floor(epNo) : (i + 1),
+      link: epLink
+    };
+    var dur = Number(ch.mediaTime || ch.playTime);
+    if (isFinite(dur) && dur > 0) ep.duration = dur;
+    if (allowed && ch.videoUrl && slfTokenCache && slfTokenCache.token) {
+      ep.videoUrl = slfM3u8(ch.videoUrl, lines[0].id);
+      if (pType) ep.playerType = pType;
+      if (!firstPlayableUrl && (!cur || String(cur.id) === cid || !firstPlayableUrl)) firstPlayableUrl = ep.videoUrl;
+    }
+    item.episodeItems.push(ep);
+  }
+  if (!firstPlayableUrl && cur && slfChapterAllowed(cur) && cur.videoUrl && slfTokenCache && slfTokenCache.token) {
+    firstPlayableUrl = slfM3u8(cur.videoUrl, lines[0].id);
+  }
+  if (firstPlayableUrl) {
+    item.videoUrl = firstPlayableUrl;
+    if (pType) item.playerType = pType;
+  } else if (chapters.length) {
+    item.description = (item.description ? item.description + "\n" : "") + "当前剧集需在站点解锁后观看";
+  }
+  await slfAttachCovers([item], [{ cover: pl.cover || pl.coverImg || (cur && cur.coverImg) }], null, true);
+  return item;
+}
 
 async function loadDetail(link) {
-  var id = slfParseLink(link);
-  if (!id) throw slfError("无法识别的详情链接");
-  var data = await slfPlay(id);
+  var target = slfParseTarget(link);
+  if (!target) throw slfError("无法识别的详情链接");
+  if (target.kind === "playlet") return await slfLoadPlayletDetail(target);
+  var data = await slfPlay(target.id);
   var mi = data.mediaInfo || {};
-  var item = slfItem({ id: mi.id || id, title: mi.title, desc: mi.desc, playTime: mi.playTime });
+  var item = slfItem({ id: mi.id || target.id, title: mi.title, desc: mi.desc, playTime: mi.playTime }, "1");
   if (!item) throw slfError("详情缺少必要字段");
+  var pType = slfPlayerType(null);
   item.episodeItems = [];
-  if (mi.videoUrl && slfTokenCache) {
-    var lines = Array.isArray(data.lines) ? data.lines : [];
-    var url = slfM3u8(mi.videoUrl, lines.length ? lines[0].id : null);
+  if (mi.videoUrl && slfTokenCache && slfTokenCache.token) {
+    var lines = slfPickLines(data);
+    var url = slfM3u8(mi.videoUrl, lines[0].id);
     item.videoUrl = url;
-    item.episodeItems.push({ id: item.id, type: "url", mediaType: "tv", title: "正片", episode: 1, link: item.id, videoUrl: url });
+    if (pType) item.playerType = pType;
+    var ep = { id: item.id, type: "url", mediaType: "tv", title: "正片", episode: 1, link: item.id, videoUrl: url };
+    if (pType) ep.playerType = pType;
+    item.episodeItems.push(ep);
+  }
+  if (data.gather && Array.isArray(data.gather.mediaList) && data.gather.mediaList.length) {
+    var rel = [], seen = {};
+    seen[item.id] = true;
+    for (var i = 0; i < data.gather.mediaList.length && rel.length < 24; i++) {
+      var rItem = slfItem(data.gather.mediaList[i], "1");
+      if (rItem && !seen[rItem.id]) { seen[rItem.id] = true; rel.push(rItem); }
+    }
+    if (rel.length) item.relatedItems = rel;
   }
   await slfAttachCovers([item], [mi], null, true);
   return item;
@@ -680,19 +945,30 @@ async function loadDetail(link) {
 async function loadResource(params) {
   params = params || {};
   if (String(params.multiSource || "").toLowerCase() === "disabled") return [];
-  var raw = params.link || params.id;
-  var id = (typeof raw === "number") ? slfId(raw) : (slfParseLink(raw) || slfId(raw));
-  if (!id) throw slfError("没有有效的资源链接");
-  var data = await slfPlay(id);
+  slfSavePrefs(params);
+  // 严格要求 slf: 前缀，避免聚合播放时误劫持 TMDB 或其他模块的数字 ID。
+  var target = slfParseTarget(params.link) || slfParseTarget(params.id);
+  if (!target) return [];
+  if (target.kind === "playlet") {
+    var pData = await slfPlayletPlay(target.id, target.chapterId);
+    var chapters = Array.isArray(pData.chapters) ? pData.chapters : [];
+    var ch = pData.currentChapter || null;
+    if (target.chapterId) {
+      for (var i = 0; i < chapters.length; i++) {
+        if (chapters[i] && String(chapters[i].id) === target.chapterId) { ch = chapters[i]; break; }
+      }
+    }
+    if (!ch && chapters.length) ch = chapters[0];
+    if (!ch || !ch.videoUrl) throw slfError("没有可用短剧播放地址");
+    if (!slfChapterAllowed(ch)) throw slfError("该剧集需在站点解锁后观看");
+    var pOut = slfBuildResources(ch.videoUrl, pData, ch.mediaTime || ch.playTime, params);
+    if (!pOut.length) throw slfError("没有可用播放线路");
+    return pOut;
+  }
+  var data = await slfPlay(target.id);
   var mi = data.mediaInfo || {};
   if (!mi.videoUrl) throw slfError("没有可用播放地址");
-  var lines = Array.isArray(data.lines) && data.lines.length ? data.lines : [{ id: 1, name: "线路一" }];
-  var out = [], i;
-  for (i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (!line || line.id == null) continue;
-    out.push({ name: slfClean(line.name, 60) || ("线路 " + (i + 1)), url: slfM3u8(mi.videoUrl, line.id) });
-  }
+  var out = slfBuildResources(mi.videoUrl, data, mi.playTime, params);
   if (!out.length) throw slfError("没有可用播放线路");
   return out;
 }

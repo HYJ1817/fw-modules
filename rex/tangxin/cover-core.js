@@ -129,23 +129,34 @@ var TxCoverCore = (function () {
     function validKey(k) {
       return typeof k === 'string' && [16, 24, 32].indexOf(k.length) >= 0 && /^[\x21-\x7e]+$/.test(k);
     }
-    var keyCache;
-    function key() {
+    var KEY_TTL = 24 * 60 * 60 * 1000;
+    var keyCache, keyAt = 0;
+    function loadKey() {
       if (keyCache !== undefined) return keyCache;
       keyCache = '';
       try {
         var saved = JSON.parse(prefs.valueForKey(STORE) || 'null');
-        if (saved && saved.v === 1 && validKey(saved.key)) keyCache = saved.key;
+        if (saved && saved.v === 1 && validKey(saved.key)) {
+          keyCache = saved.key;
+          keyAt = typeof saved.t === 'number' && isFinite(saved.t) ? saved.t : 0;
+        }
       } catch (_) {}
       return keyCache;
+    }
+    function key() { return loadKey(); }
+    function isFresh() {
+      if (!loadKey()) return false;
+      return !keyAt || (Date.now() - keyAt < KEY_TTL);
     }
     function setSystem(system) {
       // Pass the data returned by api('/system/info'), NOT the outer envelope.
       var k = system && system.img_key;
       if (!validKey(k)) return false;
-      if (key() === k) return true;
-      if (prefs.setValueForKey(JSON.stringify({ v: 1, key: k }), STORE) === false) return false;
+      var now = Date.now();
+      if (key() === k && keyAt && now - keyAt < KEY_TTL) return true;
+      if (prefs.setValueForKey(JSON.stringify({ v: 1, key: k, t: now }), STORE) === false) return false;
       keyCache = k;
+      keyAt = now;
       return true;
     }
     function b64(s) {
@@ -227,7 +238,7 @@ var TxCoverCore = (function () {
       finally { if (timer !== null) clearTimeout(timer); }
     }
     return { url: url, handle: handle, isRequest: isRequest, setSystem: setSystem,
-      hasKey: function () { return !!key(); }, inspect: inspect, decrypt: decrypt };
+      hasKey: function () { return !!key(); }, isFresh: isFresh, inspect: inspect, decrypt: decrypt };
   }
   return { create: create };
 })();

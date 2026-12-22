@@ -70,7 +70,7 @@ async function main() {
     const meta = json(m.WidgetMetadata);
     assert.equal(meta.id, 'hyj1817.tx.qx.home');
     assert.equal(meta.title, '糖心 Vlog');
-    assert.equal(meta.version, '1.0.2');
+    assert.equal(meta.version, '1.0.3');
     assert.equal(meta.detailCacheDuration, 0);
     assert.equal(meta.requiredVersion, '0.0.2');
     for (const entry of meta.modules) {
@@ -125,6 +125,8 @@ async function main() {
     assert.equal(item.link, 'txqx:42');
     assert.equal(item.duration, 23);
     assert.ok(!('posterPath' in item));
+    const hms = env(ok([{ id: 43, title: '时长测试', duration: '01:02:03' }]));
+    assert.equal((await hms.module.loadFeatured())[0].duration, 3723);
   });
   await test('list: non-array and wholly invalid content fail helpfully', async () => {
     await rejects(() => env(ok({})).module.loadFeatured(), /列表响应格式/);
@@ -164,6 +166,11 @@ async function main() {
     assert.deepEqual(lines, fixture.streams.map(s => ({ name: s.name, url: s.url, customHeaders: s.headers })));
     assert.equal(e.calls.length, 1);
     assert.equal(e.calls[0].url, BASE + '/detail?id=fixture_alpha&covers=0');
+    const disabled = json(await e.module.loadResource({ link: 'txqx:fixture_alpha', multiSource: 'disabled' }));
+    assert.deepEqual(disabled, []);
+    assert.equal(e.calls.length, 1);
+    const withPlayer = json(await e.module.loadResource({ link: 'txqx:fixture_alpha', playerType: 'app' }));
+    assert.equal(withPlayer[0].playerType, 'app');
   });
   await test('resources: standalone host context id fallback; no other module ID hijack', async () => {
     const e = detail();

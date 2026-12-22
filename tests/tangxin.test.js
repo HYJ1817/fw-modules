@@ -60,7 +60,7 @@ function testMetadata() {
   const w = load({});
   const meta = w.WidgetMetadata;
   assert.strictEqual(meta.id, "hyj1817.tangxin.home");
-  assert.strictEqual(meta.version, "1.0.0");
+  assert.strictEqual(meta.version, "1.1.0");
   const stream = meta.modules.find((m) => m.id === "loadResource");
   assert.ok(stream && stream.type === "stream", "必须声明 loadResource/stream");
   const multi = meta.globalParams.find((p) => p.name === "multiSource");
@@ -129,6 +129,9 @@ async function testDetailAndResource() {
   const w2 = load({ "/search-index.json": JSON.stringify(INDEX) });
   const disabled = await w2.loadResource({ link: "tangxin:aaaaaaaa", multiSource: "disabled" });
   assert.ok(Array.isArray(disabled) && disabled.length === 0, "聚合关闭返回空");
+  const foreign = await w2.loadResource({ id: "1396", type: "tv", tmdbId: "1396" });
+  assert.ok(Array.isArray(foreign) && foreign.length === 0, "不得劫持 TMDB ID");
+  assert.strictEqual(w2.__requested.length, 0);
 }
 
 async function testFallbacks() {
