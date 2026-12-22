@@ -98,6 +98,11 @@ host-suffix, 504832.xyz   ; 足控社图标与静态图（aip1.）
 # ── 夜未央 ──
 host-suffix, 52ywy.com   ; 夜未央主站、API（miniapp2.）与播放 CDN（s1.）
 
+# ── 欢爱视频 ──
+host-suffix, hokszt.com   ; 欢爱视频主站与 API
+host-suffix, hnxyjws.com   ; 欢爱视频播放 CDN（soost.）
+host-suffix, agfnzo.com   ; 欢爱视频备用前端（83yop51.）
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 host-keyword, mfpt8g.com   ; ONE 后端 API（随机前缀）
 host-keyword, hkq57tt.com   ; ONE 图床

@@ -105,6 +105,11 @@ payload:
   # ── 夜未央 ──
   - '+.52ywy.com'
 
+  # ── 欢爱视频 ──
+  - '+.hokszt.com'
+  - '+.hnxyjws.com'
+  - '+.agfnzo.com'
+
   # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
   - DOMAIN-KEYWORD,mfpt8g.com
   - DOMAIN-KEYWORD,hkq57tt.com

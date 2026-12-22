@@ -133,6 +133,14 @@ const GROUPS = [
     ],
   },
   {
+    title: "欢爱视频",
+    items: [
+      { suffix: "hokszt.com", note: "欢爱视频主站与 API" },
+      { suffix: "hnxyjws.com", note: "欢爱视频播放 CDN（soost.）" },
+      { suffix: "agfnzo.com", note: "欢爱视频备用前端（83yop51.）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [
