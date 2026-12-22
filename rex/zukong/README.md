@@ -21,7 +21,7 @@
 3. 列表、搜索、详情均为表单 POST；播放地址为 `GET /appapi/getVideoStream/appkey/{appkey}/stream/index.m3u8?video_id=...&uid=...&token=...`。
 4. 播放流需要 `User-Agent` 和 `Referer: https://ios.zks03.cc/`，模块在 `customHeaders` 里带上。
 
-## 实测（2026-12-22，0.2.0 官方 Rex 仿真器）
+## 结果记录（2026-12-22；模块版本 0.2.1）
 
 - 分类 `74` 第 1/2 页各 20 条，重叠数为 0（此前固定重复 36 条）；`cid:1`（国产）第 1/2 页各 6 条无重叠
 - 试看第 2 页复用缓存的 `cid`（946ms，1 次请求；此前 1827ms，2 次请求）

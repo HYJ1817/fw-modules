@@ -41,7 +41,7 @@ async function officialContracts() {
   const text = fs.readFileSync(0, 'utf8');
   const contract = await import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
   const e = env(url => url.endsWith('/health')
-    ? { statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version: '0.1.0' } }
+    ? { statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version: '1.0.4' } }
     : url.endsWith('/nav') ? ok([{ id: '1', name: '精选' }])
     : url.includes('/detail?') ? ok(fixture) : url.includes('/search?') ? searchOk([{...fixture, creator:'创作者甲'}]) : ok([fixture]));
   await test('official Rex validateManifest: zero errors or warnings', async () => {
@@ -70,7 +70,7 @@ async function main() {
     const meta = json(m.WidgetMetadata);
     assert.equal(meta.id, 'hyj1817.tx.qx.home');
     assert.equal(meta.title, '糖心 Vlog');
-    assert.equal(meta.version, '1.0.3');
+    assert.equal(meta.version, '1.0.4');
     assert.equal(meta.detailCacheDuration, 0);
     assert.equal(meta.requiredVersion, '0.0.2');
     for (const entry of meta.modules) {
@@ -147,6 +147,40 @@ async function main() {
     assert.deepEqual(a, b);
     assert.equal(e.calls.length, 2);
     assert.ok(e.calls.every(c => c.url === BASE + '/detail?id=fixture_alpha'));
+  });
+  await test('detail: app player preference reaches the item and episode without caching', async () => {
+    const e = detail();
+    const item = json(await e.module.loadDetail('txqx:fixture_alpha', { playerType: 'app' }));
+    assert.equal(item.playerType, 'app');
+    assert.equal(item.episodeItems[0].playerType, 'app');
+    assert.equal(item.videoUrl, fixture.streams[0].url);
+    assert.deepEqual(item.customHeaders, fixture.streams[0].headers);
+    assert.equal(e.calls[0].url, BASE + '/detail?id=fixture_alpha');
+    const defaultItem = json(await e.module.loadDetail('txqx:fixture_alpha'));
+    assert.ok(!('playerType' in defaultItem));
+    assert.ok(!('playerType' in defaultItem.episodeItems[0]));
+    assert.equal(e.calls.length, 2);
+  });
+  await test('detail: system preference is allowed; optional or invalid params keep automatic playback', async () => {
+    const e = detail();
+    for (const playerType of ['system', 'SYSTEM', 'APP']) {
+      const item = await e.module.loadDetail('txqx:fixture_alpha', { playerType });
+      assert.equal(item.playerType, playerType.toLowerCase());
+      assert.equal(item.episodeItems[0].playerType, playerType.toLowerCase());
+    }
+    const baseline = json(await e.module.loadDetail('txqx:fixture_alpha'));
+    for (const params of [undefined, null, {}, false, 0, '', [], { playerType: 'auto' },
+      { playerType: 'invalid' }, { playerType: null }, { playerType: 42 }]) {
+      assert.deepEqual(json(await e.module.loadDetail('txqx:fixture_alpha', params)), baseline);
+    }
+  });
+  await test('detail: cover opt-out is passed to the bridge and honored with player preference', async () => {
+    const e = detail({ ...fixture, cover: BASE + '/cover?t=bW9ja190b2tlbg' });
+    const item = await e.module.loadDetail('txqx:fixture_alpha', { playerType: 'app', showCovers: 'disabled' });
+    assert.equal(e.calls[0].url, BASE + '/detail?id=fixture_alpha&covers=0');
+    assert.ok(!('posterPath' in item));
+    assert.equal(item.playerType, 'app');
+    assert.equal(item.episodeItems[0].playerType, 'app');
   });
   await test('detail: invalid links fail before any network; diagnostic link has no media', async () => {
     const e = detail();
@@ -269,7 +303,7 @@ async function main() {
   });
   await test('bridge diagnostic validates health identity/version and nav', async () => {
     const e = env(url => url.endsWith('/health')
-      ? { statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version: '0.1.0' } }
+      ? { statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version: '1.0.4' } }
       : ok([{ id: 1, name: '精选' }, { id: '2', name: '最新' }]));
     const list = await e.module.loadBridgeStatus();
     assert.equal(list.length, 1);
@@ -277,7 +311,10 @@ async function main() {
     assert.match(list[0].subtitle, /不代表.*真机/);
     assert.equal(e.calls[0].url, BASE + '/health');
     assert.equal(e.calls[1].url, BASE + '/nav');
-    const bad = env({ statusCode: 200, data: { ok: true, bridge: 'wrong', version: '0.1.0' } });
+    for (const version of ['0.1.0', '1.0.3', '1.0.5', null]) {
+      await rejects(() => env({ statusCode: 200, data: { ok: true, bridge: 'tx-rex-qx', version } }).module.loadBridgeStatus(), /标识或协议版本不符/);
+    }
+    const bad = env({ statusCode: 200, data: { ok: true, bridge: 'wrong', version: '1.0.4' } });
     await rejects(() => bad.module.loadBridgeStatus(), /标识或协议版本不符/);
   });
   await test('runtime only uses Widget HTTP; no binary / Node / browser dependencies', async () => {

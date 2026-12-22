@@ -1,11 +1,11 @@
-/* 涩里番 · Rex 0.2.0
+/* 涩里番 · Rex 0.2.1
  * 直连站点 API，游客会话独立（持久化至 Widget.storage）；不读取、不上传用户账号凭据。
  * 列表、分类（含短剧 /api/app/playlet/play）、搜索、详情、合集推荐、封面解密与多线路播放。
  */
 var WidgetMetadata = {
   id: "hyj1817.serifan.rex",
   title: "涩里番",
-  version: "0.2.0",
+  version: "0.2.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "热门、分类（含短剧分集）、搜索、详情与多线路播放。直接读取站点 API，游客会话独立。",
@@ -819,9 +819,60 @@ async function slfPlayletPlay(playletId, chapterId) {
   if (!data || typeof data !== "object" || !data.playlet) throw slfError("短剧详情为空");
   return data;
 }
+function slfChapterId(chapter) {
+  return chapter && typeof chapter === "object" ? slfId(chapter.id) : "";
+}
+function slfFindChapter(chapters, chapterId) {
+  if (!Array.isArray(chapters) || !chapterId) return null;
+  for (var i = 0; i < chapters.length; i++) {
+    if (slfChapterId(chapters[i]) === chapterId) return chapters[i];
+  }
+  return null;
+}
+function slfMergeChapter(currentChapter, listedChapter) {
+  if (!currentChapter || typeof currentChapter !== "object") return listedChapter || null;
+  if (!listedChapter || typeof listedChapter !== "object") return currentChapter;
+  var currentId = slfChapterId(currentChapter);
+  var listedId = slfChapterId(listedChapter);
+  if (!currentId || !listedId || currentId !== listedId) return null;
+  var merged = {}, key;
+  // The list is often a sparse summary. Fill it first, then let the matching
+  // currentChapter (which carries the playable/access fields) take precedence.
+  for (key in listedChapter) {
+    if (Object.prototype.hasOwnProperty.call(listedChapter, key) && listedChapter[key] !== undefined && listedChapter[key] !== null) {
+      merged[key] = listedChapter[key];
+    }
+  }
+  for (key in currentChapter) {
+    if (Object.prototype.hasOwnProperty.call(currentChapter, key) && currentChapter[key] !== undefined) {
+      merged[key] = currentChapter[key];
+    }
+  }
+  return merged;
+}
+function slfChapterForId(data, chapters, chapterId) {
+  var current = data && data.currentChapter && typeof data.currentChapter === "object" ? data.currentChapter : null;
+  var listed = slfFindChapter(chapters, chapterId);
+  if (slfChapterId(current) === chapterId) {
+    return listed ? (slfMergeChapter(current, listed) || current) : current;
+  }
+  return listed;
+}
+function slfCurrentChapterForDetail(data, chapters) {
+  var current = data && data.currentChapter && typeof data.currentChapter === "object" ? data.currentChapter : null;
+  var currentId = slfChapterId(current);
+  if (!currentId) return null;
+  var listed = slfFindChapter(chapters, currentId);
+  // Follow only the API's identified current chapter. If it is also in the
+  // episode list, merge the richer current record over its sparse summary.
+  return listed ? (slfMergeChapter(current, listed) || current) : current;
+}
 function slfChapterAllowed(chapter) {
   if (!chapter || typeof chapter !== "object") return false;
-  if (Number(chapter.payType || 0) === 0) return true;
+  var payType = chapter.payType;
+  var explicitlyFree = (typeof payType === "number" && isFinite(payType) && payType === 0) ||
+    (typeof payType === "string" && payType.trim() === "0");
+  if (explicitlyFree) return true;
   return chapter.isUnlocked === true || chapter.isBought === true || chapter.canWatch === true;
 }
 function slfPickLines(data) {
@@ -857,7 +908,12 @@ async function slfLoadPlayletDetail(target) {
   var pl = data.playlet || {};
   var pid = slfId(pl.id || target.id) || target.id;
   var chapters = Array.isArray(data.chapters) ? data.chapters : [];
-  var cur = data.currentChapter || chapters[0] || null;
+  var currentChapter = data.currentChapter && typeof data.currentChapter === "object" ? data.currentChapter : null;
+  // A chapter link is exact. A root link follows only the API current chapter
+  // that is also present in the returned episode list; it never means "first
+  // playable episode" by accident.
+  var selectedChapter = target.chapterId ? slfChapterForId(data, chapters, target.chapterId) : slfCurrentChapterForDetail(data, chapters);
+  var selectedId = slfChapterId(selectedChapter);
   var pType = slfPlayerType(null);
   var item = {
     id: slfPlayletLink(pid),
@@ -871,13 +927,17 @@ async function slfLoadPlayletDetail(target) {
   var total = Number(pl.totalEpisode || chapters.length || 0);
   if (total > 0) item.subtitle = "短剧 · 共 " + total + " 集";
   item.episodeItems = [];
-  var firstPlayableUrl = "";
+  var selectedPlayableUrl = "";
   var lines = slfPickLines(data);
   for (var i = 0; i < chapters.length; i++) {
-    var ch = chapters[i];
-    if (!ch || typeof ch !== "object") continue;
-    var cid = slfId(ch.id);
+    var listedChapter = chapters[i];
+    if (!listedChapter || typeof listedChapter !== "object") continue;
+    var cid = slfChapterId(listedChapter);
     if (!cid) continue;
+    var ch = listedChapter;
+    if (currentChapter && slfChapterId(currentChapter) === cid) {
+      ch = slfMergeChapter(currentChapter, listedChapter) || listedChapter;
+    }
     var epNo = Number(ch.currentEpisode || (i + 1));
     var epLink = slfPlayletLink(pid, cid);
     var epTitle = slfClean(ch.title, 180) || ("第 " + epNo + " 集");
@@ -893,20 +953,23 @@ async function slfLoadPlayletDetail(target) {
     if (allowed && ch.videoUrl && slfTokenCache && slfTokenCache.token) {
       ep.videoUrl = slfM3u8(ch.videoUrl, lines[0].id);
       if (pType) ep.playerType = pType;
-      if (!firstPlayableUrl && (!cur || String(cur.id) === cid || !firstPlayableUrl)) firstPlayableUrl = ep.videoUrl;
+      if (selectedId === cid) selectedPlayableUrl = ep.videoUrl;
     }
     item.episodeItems.push(ep);
   }
-  if (!firstPlayableUrl && cur && slfChapterAllowed(cur) && cur.videoUrl && slfTokenCache && slfTokenCache.token) {
-    firstPlayableUrl = slfM3u8(cur.videoUrl, lines[0].id);
+  // If the exact current/requested chapter was returned outside chapters, it
+  // may still supply the top-level URL, but no other chapter may substitute it.
+  if (!selectedPlayableUrl && selectedChapter && selectedId && slfChapterAllowed(selectedChapter) &&
+      selectedChapter.videoUrl && slfTokenCache && slfTokenCache.token) {
+    selectedPlayableUrl = slfM3u8(selectedChapter.videoUrl, lines[0].id);
   }
-  if (firstPlayableUrl) {
-    item.videoUrl = firstPlayableUrl;
+  if (selectedPlayableUrl) {
+    item.videoUrl = selectedPlayableUrl;
     if (pType) item.playerType = pType;
   } else if (chapters.length) {
     item.description = (item.description ? item.description + "\n" : "") + "当前剧集需在站点解锁后观看";
   }
-  await slfAttachCovers([item], [{ cover: pl.cover || pl.coverImg || (cur && cur.coverImg) }], null, true);
+  await slfAttachCovers([item], [{ cover: pl.cover || pl.coverImg || (selectedChapter && selectedChapter.coverImg) || (currentChapter && currentChapter.coverImg) }], null, true);
   return item;
 }
 
@@ -952,13 +1015,16 @@ async function loadResource(params) {
   if (target.kind === "playlet") {
     var pData = await slfPlayletPlay(target.id, target.chapterId);
     var chapters = Array.isArray(pData.chapters) ? pData.chapters : [];
-    var ch = pData.currentChapter || null;
+    var ch = null;
     if (target.chapterId) {
-      for (var i = 0; i < chapters.length; i++) {
-        if (chapters[i] && String(chapters[i].id) === target.chapterId) { ch = chapters[i]; break; }
-      }
+      // A requested chapter must be present either as the matching current
+      // chapter or in the list. Never fall back to currentChapter/chapters[0].
+      ch = slfChapterForId(pData, chapters, target.chapterId);
+      if (!ch) throw slfError("未找到请求的短剧剧集：" + target.chapterId);
+    } else {
+      // Root playback follows the API current chapter represented in chapters.
+      ch = slfCurrentChapterForDetail(pData, chapters);
     }
-    if (!ch && chapters.length) ch = chapters[0];
     if (!ch || !ch.videoUrl) throw slfError("没有可用短剧播放地址");
     if (!slfChapterAllowed(ch)) throw slfError("该剧集需在站点解锁后观看");
     var pOut = slfBuildResources(ch.videoUrl, pData, ch.mediaTime || ch.playTime, params);

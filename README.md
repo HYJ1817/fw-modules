@@ -197,7 +197,7 @@ https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/yinhentai-resource.j
 | `gua51.js` | 1.1.0 | `dsp91.js` | 1.0.1 |
 | `av91.js` | 1.0.1 | | |
 | `getav.js` | 1.0.0 | `one.js` | 2.2.0 |
-| `tangxin.js` | 1.0.0 | `serifan.js` | 0.1.4 |
+| `tangxin.js` | 1.1.0 | `serifan.js` | 0.2.1 |
 | `perverzija.js` | 1.2.0 | `supjav.js` | 1.3.0 |
 | `hstream.js` | 2.1.1 | `hstream-resource.js` | 1.0.0 |
 | `yinhentai.js` | 1.1.0 | `yinhentai-resource.js` | 1.2.0 |

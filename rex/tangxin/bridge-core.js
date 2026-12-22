@@ -4,7 +4,7 @@
  */
 (function () {
 'use strict';
-var VERSION = '1.0.3';
+var VERSION = '1.0.4';
 /* @include cover-core.js */
 var covers = TxCoverCore.create();
 var SITE = 'txxkl7s60j.com';

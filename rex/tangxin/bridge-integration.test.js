@@ -8,6 +8,9 @@ const image = 'https://d22i72z1otaemb.cloudfront.net/media4/upload-image/2026-12
 const imgKey = 'synthetic-key-16';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aUuoAAAAASUVORK5CYII=', 'base64');
 const prefs = Object.create(null), requests = [];
+const coverStore = 'tx-rex-cover-key-v1';
+// 1.0.2 persisted a valid key without a timestamp; it must not suppress refresh.
+prefs[coverStore] = JSON.stringify({ v: 1, key: imgKey });
 const video = { type:'video', id:'fixture', name:'Synthetic', img:image, duration:'02:05' };
 function binary(bytes) { return { statusCode:200, bodyBytes:Uint8Array.from(bytes).buffer }; }
 function upstream(o) {
@@ -38,15 +41,21 @@ function invoke(route) { return new Promise(resolve => {
 }); }
 async function json(route) { const r=await invoke(route); const v=JSON.parse(r.body); assert.equal(v.ok,true,v.error); return v; }
 (async()=>{
-  const health=await json('health'); assert.equal(health.version,'1.0.3'); assert.equal(health.covers,true); assert.equal(requests.length,0);
+  const health=await json('health'); assert.equal(health.version,'1.0.4'); assert.equal(health.covers,true); assert.equal(requests.length,0);
   const off=await json('list?nav=1&covers=0'); assert.equal(off.data.length,1); assert.equal(off.data[0].cover,''); assert.ok(!requests.some(r=>r.path==='/system/info'));
   const beforePlayback=requests.length;
   const lines=await json('detail?id=fixture&covers=0');
   assert.deepEqual(requests.slice(beforePlayback), [{path:'/movie/detail',data:{id:'fixture',lid:'',referer:''}}]);
   assert.equal(lines.data.cover,'');
   assert.equal(lines.data.streams[0].url,'https://media.invalid/fixture.m3u8');
+  const beforeRefresh=Date.now();
   const list=await json('list?nav=1'); assert.equal(list.data.length,1); assert.ok(list.data[0].cover.startsWith(endpoint+'cover?t='));
+  const refreshed=JSON.parse(prefs[coverStore]);
+  assert.equal(refreshed.key,imgKey);
+  assert.ok(refreshed.t>=beforeRefresh && refreshed.t<=Date.now(),'legacy cover key gets a current timestamp');
+  const freshRecord=prefs[coverStore];
   const detail=await json('detail?id=fixture'); assert.equal(detail.data.cover,list.data[0].cover); assert.equal(detail.data.duration,'02:05');
+  assert.equal(prefs[coverStore],freshRecord,'a fresh cover key and its timestamp are kept');
   assert.equal(requests.filter(r=>r.path==='/system/info').length,1); assert.ok(!requests.some(r=>r.path==='/mock-image'));
   const r=await invoke(list.data[0].cover); assert.equal(r.status,'HTTP/1.1 200 OK'); assert.equal(r.headers['Content-Type'],'image/png'); assert.deepEqual(Buffer.from(r.bodyBytes),png);
   const vlog=await json('list?nav=vlog-18&page=2'); assert.equal(vlog.lastPage,4); assert.deepEqual(requests.at(-1).data,{page:2,canvas:'short',order:'new'});

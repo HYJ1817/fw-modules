@@ -2,7 +2,9 @@
 'use strict';
 const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const C = require('./vendor/crypto-js.min.js');
-const context = { CryptoJS: C, Uint8Array, ArrayBuffer, Promise, setTimeout, clearTimeout };
+let now = 1800000000000;
+const context = { CryptoJS: C, Uint8Array, ArrayBuffer, Promise, setTimeout, clearTimeout,
+  Date: class extends Date { static now() { return now; } } };
 vm.createContext(context);
 vm.runInContext('(function(){' + fs.readFileSync(__dirname + '/cover-core.js', 'utf8') + ';this.coverFactory=TxCoverCore;}).call(this)', context);
 const factory = context.coverFactory;
@@ -41,6 +43,31 @@ const origin = 'https://d22i72z1otaemb.cloudfront.net', path = '/synthetic/cover
 const source = origin + path;
 function request(url) { return { method: 'GET', url }; }
 (async function () {
+  const ttl = 24 * 60 * 60 * 1000;
+  for (const t of [undefined, null, 'invalid', String(now), true, [], {}, 0, -1, now + 1, now - ttl, now - ttl - 1]) {
+    let saved = JSON.stringify({ v: 1, key, t }), writes = 0;
+    const cached = factory.create({ prefs: {
+      valueForKey() { return saved; },
+      setValueForKey(value) { saved = value; writes++; return true; }
+    } });
+    ok(cached.hasKey() && !cached.isFresh());
+    // Even an unchanged key must repair a legacy, invalid, future or expired timestamp.
+    ok(cached.setSystem({ img_key: key }) && cached.isFresh());
+    ok(JSON.parse(saved).t === now && JSON.parse(saved).key === key && writes === 1);
+  }
+  for (const t of [now, now - 1, now - ttl + 1]) {
+    const saved = JSON.stringify({ v: 1, key, t });
+    let writes = 0;
+    const cached = factory.create({ prefs: {
+      valueForKey() { return saved; },
+      setValueForKey() { writes++; return true; }
+    } });
+    ok(cached.isFresh());
+    ok(cached.setSystem({ img_key: key }) && writes === 0);
+    now += ttl;
+    ok(!cached.isFresh());
+    now -= ttl;
+  }
   ok(core.url(source) === '' && calls === 0 && !core.hasKey());
   ok(!core.setSystem({ img_key: 'bad' }));
   ok(core.setSystem({ img_key: key }) && core.hasKey());

@@ -64,7 +64,7 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.serifan.rex');
-  assert.equal(meta.version, '0.2.0');
+  assert.equal(meta.version, '0.2.1');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
   assert.equal(meta.modules.filter(x => x.type === 'stream').length, 1);
 
@@ -117,6 +117,84 @@ vm.runInContext(source, sandbox, { filename: 'serifan-rex.js', timeout: 3000 });
   assert.equal(ch1Res.length, 1);
   assert.match(ch1Res[0].url, /v3\/ch1\.m3u8/);
   await assert.rejects(() => sandbox.loadResource({ link: 'slf:playlet:9001:502' }), /解锁/);
+
+  // 指定第二集时只使用该集；currentChapter 的完整播放字段覆盖同 ID 的稀疏列表摘要。
+  const playletPath = '/api/app/playlet/play';
+  const originalPlayletFixture = fixtures[playletPath];
+  fixtures[playletPath] = { code: 200, hash: false, data: {
+    playlet: originalPlayletFixture.data.playlet,
+    playable: true,
+    currentChapter: {
+      id: 502, title: '测试短剧-第2集', currentEpisode: 2, mediaTime: 110,
+      payType: '0', canWatch: false, isUnlocked: false,
+      videoUrl: 'v3/ch2-current.m3u8'
+    },
+    chapters: [
+      { id: 501, title: '测试短剧-第1集', currentEpisode: 1, mediaTime: 95, payType: 0, canWatch: true, videoUrl: 'v3/ch1.m3u8' },
+      { id: 502, title: '测试短剧-第2集（摘要）' }
+    ]
+  } };
+  const ch2Detail = await sandbox.loadDetail('slf:playlet:9001:502');
+  assert.match(ch2Detail.videoUrl, /v3\/ch2-current\.m3u8/);
+  assert.doesNotMatch(ch2Detail.videoUrl, /v3\/ch1\.m3u8/);
+  assert.match(ch2Detail.episodeItems[1].videoUrl, /v3\/ch2-current\.m3u8/);
+  assert.equal(ch2Detail.episodeItems[1].duration, 110);
+  const rootCurrentDetail = await sandbox.loadDetail('slf:playlet:9001');
+  assert.match(rootCurrentDetail.videoUrl, /v3\/ch2-current\.m3u8/);
+  assert.doesNotMatch(rootCurrentDetail.videoUrl, /v3\/ch1\.m3u8/);
+  const ch2Resources = await sandbox.loadResource({ link: 'slf:playlet:9001:502' });
+  assert.equal(ch2Resources.length, 1);
+  assert.match(ch2Resources[0].url, /v3\/ch2-current\.m3u8/);
+  await assert.rejects(
+    () => sandbox.loadResource({ link: 'slf:playlet:9001:999' }),
+    /未找到请求的短剧剧集：999/
+  );
+
+  // Root-series playback can use API currentChapter even when it is not repeated in chapters.
+  fixtures[playletPath] = { code: 200, hash: false, data: {
+    playlet: originalPlayletFixture.data.playlet,
+    currentChapter: {
+      id: 701, title: '接口当前集', currentEpisode: 7, mediaTime: 88,
+      payType: 0, videoUrl: 'v3/current-only.m3u8'
+    },
+    chapters: [{ id: 501, title: '列表中的其他集', payType: 0, videoUrl: 'v3/ch1.m3u8' }]
+  } };
+  const currentOnlyDetail = await sandbox.loadDetail('slf:playlet:9001');
+  assert.match(currentOnlyDetail.videoUrl, /v3\/current-only\.m3u8/);
+  assert.doesNotMatch(currentOnlyDetail.videoUrl, /v3\/ch1\.m3u8/);
+  const currentOnlyResources = await sandbox.loadResource({ link: 'slf:playlet:9001' });
+  assert.equal(currentOnlyResources.length, 1);
+  assert.match(currentOnlyResources[0].url, /v3\/current-only\.m3u8/);
+
+  // payType 缺失且没有明确访问许可时，详情和资源都不得暴露播放地址。
+  fixtures[playletPath] = { code: 200, hash: false, data: {
+    playlet: originalPlayletFixture.data.playlet,
+    playable: true,
+    currentChapter: {
+      id: 601, title: '测试短剧-未标明权限', currentEpisode: 1, mediaTime: 77,
+      canWatch: false, isUnlocked: false, videoUrl: 'v3/ambiguous.m3u8'
+    },
+    chapters: [{ id: 601, title: '测试短剧-未标明权限' }]
+  } };
+  const ambiguousDetail = await sandbox.loadDetail('slf:playlet:9001');
+  assert.equal(ambiguousDetail.videoUrl, undefined);
+  assert.equal(ambiguousDetail.episodeItems[0].videoUrl, undefined);
+  assert.match(ambiguousDetail.episodeItems[0].title, /需解锁/);
+  await assert.rejects(() => sandbox.loadResource({ link: 'slf:playlet:9001:601' }), /解锁/);
+  // Explicit null access status is still ambiguous and must not inherit a stale free-list value.
+  fixtures[playletPath] = { code: 200, hash: false, data: {
+    playlet: originalPlayletFixture.data.playlet,
+    currentChapter: {
+      id: 602, title: '测试短剧-空权限状态', currentEpisode: 2, mediaTime: 90,
+      payType: null, canWatch: false, isUnlocked: false, videoUrl: 'v3/ambiguous-null.m3u8'
+    },
+    chapters: [{ id: 602, title: '列表旧的免费状态', payType: 0, videoUrl: 'v3/stale-free.m3u8' }]
+  } };
+  const nullPayDetail = await sandbox.loadDetail('slf:playlet:9001');
+  assert.equal(nullPayDetail.videoUrl, undefined);
+  assert.equal(nullPayDetail.episodeItems[0].videoUrl, undefined);
+  await assert.rejects(() => sandbox.loadResource({ link: 'slf:playlet:9001:602' }), /解锁/);
+  fixtures[playletPath] = originalPlayletFixture;
 
   // 模拟真实 Rex Widget.http.request：Range 探测超大图直接跳过、正常图用 base64Data 解密
   const reqCalls = [];

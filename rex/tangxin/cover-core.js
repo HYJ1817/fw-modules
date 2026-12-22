@@ -146,14 +146,16 @@ var TxCoverCore = (function () {
     function key() { return loadKey(); }
     function isFresh() {
       if (!loadKey()) return false;
-      return !keyAt || (Date.now() - keyAt < KEY_TTL);
+      var age = Date.now() - keyAt;
+      // Legacy records have no timestamp; invalid or future times must refresh too.
+      return keyAt > 0 && age >= 0 && age < KEY_TTL;
     }
     function setSystem(system) {
       // Pass the data returned by api('/system/info'), NOT the outer envelope.
       var k = system && system.img_key;
       if (!validKey(k)) return false;
       var now = Date.now();
-      if (key() === k && keyAt && now - keyAt < KEY_TTL) return true;
+      if (key() === k && isFresh()) return true;
       if (prefs.setValueForKey(JSON.stringify({ v: 1, key: k, t: now }), STORE) === false) return false;
       keyCache = k;
       keyAt = now;
