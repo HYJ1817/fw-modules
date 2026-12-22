@@ -183,9 +183,10 @@ function surgeLine(entry) {
 function buildQx(entries) {
   const lines = [
     "# fw-modules 站点域名 · Quantumult X",
-    "# 用法：作为 filter_remote 引用，在引用处自行选择策略组",
-    "#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list",
-    "# 规则只含匹配类型与域名，不含策略组",
+    "# 用法：启用 KOP 资源解析器，filter_remote URL 加 #policy=<用户策略>",
+    "#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.qx.list#policy=Emby",
+    "# 引用处设置 opt-parser=true，可同时设置 force-policy=Emby（改成自己的策略组）",
+    "# 规则只含匹配类型与域名，不含策略组；不可裸作本地规则使用",
     "# 由 npm run generate:rules 生成，勿手改",
     "",
   ];
@@ -195,7 +196,8 @@ function buildQx(entries) {
       current = entry.group;
       lines.push("", `# ── ${current} ──`);
     }
-    lines.push(`${qxLine(entry)}${entry.note ? "   ; " + entry.note : ""}`);
+    if (entry.note) lines.push(`# ${entry.note}`);
+    lines.push(qxLine(entry));
   }
   return lines.join("\n") + "\n";
 }
@@ -203,7 +205,7 @@ function buildQx(entries) {
 function buildSurge(entries) {
   const lines = [
     "# fw-modules 站点域名 · Surge / Loon / Stash / Shadowrocket",
-    "# 用法：作为规则集文件引用，或粘进 [Rule] 段",
+    "# 用法：通过 RULE-SET 引用，在引用处指定策略组；两列规则不可裸粘 [Rule]",
     "#   https://raw.githubusercontent.com/HYJ1817/fw-modules/main/rules/fw-modules.surge.list",
     "# 规则只含匹配类型与域名，不含策略组",
     "# 由 npm run generate:rules 生成，勿手改",
@@ -242,25 +244,29 @@ function buildClash(entries) {
       current = entry.group;
       lines.push("", `  # ── ${current} ──`);
     }
-    if (entry.keyword) lines.push(`  - DOMAIN-KEYWORD,${entry.suffix}`);
-    else lines.push(`  - '+.${entry.suffix}'`);
+    lines.push(`  - ${surgeLine(entry)}`);
   }
   return lines.join("\n") + "\n";
+}
+
+function generatedFiles(entries = collect()) {
+  return {
+    "fw-modules.qx.list": buildQx(entries),
+    "fw-modules.surge.list": buildSurge(entries),
+    "fw-modules.clash.yaml": buildClash(entries),
+  };
 }
 
 function main() {
   const entries = collect();
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const targets = [
-    ["fw-modules.qx.list", buildQx(entries)],
-    ["fw-modules.surge.list", buildSurge(entries)],
-    ["fw-modules.clash.yaml", buildClash(entries)],
-  ];
-  for (const [name, content] of targets) {
+  for (const [name, content] of Object.entries(generatedFiles(entries))) {
     fs.writeFileSync(path.join(OUT_DIR, name), content);
     console.log(`✓ rules/${name}  ${content.split("\n").length - 1} 行`);
   }
   console.log(`  域名 ${entries.size} 个，分 ${GROUPS.length} 组，不含策略组`);
 }
 
-main();
+module.exports = { collect, buildQx, buildSurge, buildClash, generatedFiles };
+
+if (require.main === module) main();
