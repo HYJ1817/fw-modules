@@ -1,10 +1,10 @@
-/* 糖心 Vlog · Rex 1.0.3
+/* 糖心 Vlog · Rex 1.0.4
  * 配套 Quantumult X 本地桥；不在模块里存储游客凭据或签名播放地址。
  * 模块 ID 与 txqx: 条目身份保持兼容。 */
 var WidgetMetadata = {
   id: "hyj1817.tx.qx.home",
   title: "糖心 Vlog",
-  version: "1.0.3",
+  version: "1.0.4",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "视频分类、创作者搜索和多线路播放。需配套 Quantumult X 桥接脚本。",
@@ -190,12 +190,15 @@ async function txDetail(id, withCover) {
   }
   return raw;
 }
-async function loadDetail(link) {
+async function loadDetail(link, params) {
+  params = params && typeof params === "object" && !Array.isArray(params) ? params : {};
   if (link === "txqx:notice") return [];
   var id = txParseLink(link);
   if (!id) throw txError("无法识别的详情链接，请重新从模块列表打开。");
-  var raw = await txDetail(id); // 每次请求；无全局状态/存储缓存。
-  var item = txItem(raw);
+  var raw = await txDetail(id, params.showCovers !== "disabled"); // 每次请求；无全局状态/存储缓存。
+  var item = txItem(raw, params);
+  var pType = txPlayerType(params);
+  if (pType) item.playerType = pType;
   item.episodeItems = [];
   // 按官方详情示例给正片提供真实 HTTP(S) videoUrl；txqx 只做稳定身份，不能当媒体 URL。
   for (var i = 0; i < raw.streams.length; i++) {
@@ -203,10 +206,12 @@ async function loadDetail(link) {
     if (!stream || !txHttpUrl(stream.url)) continue;
     item.videoUrl = stream.url;
     item.customHeaders = txHeaders(stream.headers);
-    item.episodeItems.push({
+    var episode = {
       id: txLink(id), type: "url", mediaType: "tv", title: "正片", episode: 1, link: txLink(id),
       videoUrl: stream.url, customHeaders: txHeaders(stream.headers)
-    });
+    };
+    if (pType) episode.playerType = pType;
+    item.episodeItems.push(episode);
     break;
   }
   // URL 只在本次返回中使用，不持久化；loadResource 仍重新请求 /detail 并提供全部线路。
@@ -251,7 +256,7 @@ async function loadResource(params) {
 }
 async function loadBridgeStatus() {
   var health = await txGet("/health");
-  if (health.bridge !== "tx-rex-qx" || !/^(0\.1\.0|1\.0\.\d+)$/.test(String(health.version))) {
+  if (health.bridge !== "tx-rex-qx" || health.version !== WidgetMetadata.version) {
     throw txError("桥接标识或协议版本不符，请更新成套脚本。");
   }
   var nav = await txGet("/nav");
