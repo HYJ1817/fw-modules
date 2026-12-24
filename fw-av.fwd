@@ -1,6 +1,6 @@
 {
   "title": "AV",
-  "description": "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 / 足控社 / 夜未央 / 欢爱视频 / 糖心 Vlog（站点直连）/ GetAV 原生接口与四合一第三方模块（24 个组件）",
+  "description": "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 / 足控社 / 夜未央 / 欢爱视频 / MemoJav / 糖心 Vlog（站点直连）/ GetAV 原生接口与四合一第三方模块（25 个组件）",
   "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/icon.png",
   "widgets": [
     {
@@ -175,6 +175,15 @@
       "version": "0.2.0",
       "author": "HYJ1817",
       "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/huanai.js"
+    },
+    {
+      "id": "hyj1817.memojav.rex",
+      "title": "MemoJav",
+      "description": "首页热门、最新、最佳、分类、番号搜索与正片 HLS（直连站点页面）",
+      "requiredVersion": "0.0.2",
+      "version": "0.1.0",
+      "author": "HYJ1817",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@87102f4/widgets/memojav.js"
     },
     {
       "id": "hyj1817.tangxin.home",
