@@ -143,7 +143,9 @@ async function zkBridgeGet(path, query) {
   } catch (e) { throw zkErr("QX 桥接网络失败。" + ZKQX_SETUP); }
   var status = Number(response && response.statusCode);
   if (status >= 400) throw zkErr("QX 桥接返回 HTTP " + status + "。" + ZKQX_SETUP);
-  var body = zkParse(response);
+  var body = null;
+  try { body = zkParse(response); }
+  catch (e) { throw zkErr("QX 桥接响应不是 JSON。" + ZKQX_SETUP); }
   if (!body || body.ok !== true) throw zkErr(zkClean(body && body.error, 240) || ("QX 桥接响应异常。" + ZKQX_SETUP));
   return body.data;
 }

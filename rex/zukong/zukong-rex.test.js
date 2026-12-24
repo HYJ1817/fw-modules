@@ -12,6 +12,7 @@ let failFirstHost = false;
 let bridgeUp = false;
 let bridgeVersion = '0.3.0';
 let bridgeLocked = false;
+let bridgeHtml = false;
 const store = Object.create(null);
 const calls = [];
 const BRIDGE = 'https://txscript.pages.dev/zukong-rex/v1';
@@ -67,6 +68,7 @@ const sandbox = {
         calls.push(url);
         if (url.indexOf(BRIDGE) === 0) {
           if (!bridgeUp) throw new Error('network error');
+          if (bridgeHtml) return { statusCode: 200, data: '<html>QX rewrite missing</html>' };
           return { statusCode: 200, data: bridgePayload(url) };
         }
         return { statusCode: 200, data: { Code: 200, Data: { list: items } } };
@@ -143,6 +145,13 @@ const bridgeCalls = () => calls.filter(u => u.indexOf(BRIDGE) === 0);
 
   // pool 模式：桥不在线时必须报桥接错误，而不是悄悄退化
   await assert.rejects(sandbox.loadResource({ link: 'zk:101', accountMode: 'pool' }), /QX 桥接网络失败/);
+
+  // 请求落到真实站点（重写没生效）时给出可读提示
+  bridgeUp = true;
+  bridgeHtml = true;
+  await assert.rejects(sandbox.loadResource({ link: 'zk:101', accountMode: 'pool' }), /响应不是 JSON/);
+  bridgeHtml = false;
+  bridgeUp = false;
 
   // 桥在线：auto/pool 优先用号池，详情、线路都来自桥
   bridgeUp = true;
