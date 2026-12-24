@@ -28,4 +28,4 @@ Rex 模块 1.0.4 / QX 桥接 1.0.4。Rex 使用本机 QX 桥接读取列表、�
 
 ## 维护
 
-在此目录执行 `python3 build.py` 重新生成桥接文件；`node module-tests.js`、`node cover-tests.js`、`node bridge-integration.test.js`、`node search-chain.test.js` 为无网络回归。见 [`TEST-RESULTS.md`](TEST-RESULTS.md) 的验证范围。独立于 Forward `.fwd` 分组，不改共享订阅或规则集。
+在此目录执行 `python3 build.py` 重新生成桥接文件；`node module-tests.js`、`node cover-tests.js`、`node bridge-integration.test.js`、`node search-chain.test.js` 为无网络回归。见 [`TEST-RESULTS.md`](TEST-RESULTS.md) 的验证范围。此桥接版不加入 `.fwd` 分组订阅，AV 组中的同名模块为直连版。
