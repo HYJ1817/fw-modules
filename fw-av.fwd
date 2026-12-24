@@ -152,11 +152,11 @@
     {
       "id": "hyj1817.zukong.rex",
       "title": "足控社",
-      "description": "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。直连 appapi，游客会话独立。",
+      "description": "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。游客直连，号池走本机 QX 桥接。",
       "requiredVersion": "0.0.2",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/zukong.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@0a4eb21/widgets/zukong.js"
     },
     {
       "id": "hyj1817.yeweiyang.rex",
