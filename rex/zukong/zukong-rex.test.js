@@ -9,8 +9,32 @@ const items = [{ id: 101, title: '测试条目', info: '&lt;p&gt;测试简介&lt
 let paid = false;
 let failLoginRemaining = 0;
 let failFirstHost = false;
+let bridgeUp = false;
+let bridgeVersion = '0.3.0';
+let bridgeLocked = false;
 const store = Object.create(null);
 const calls = [];
+const BRIDGE = 'https://txscript.pages.dev/zukong-rex/v1';
+
+function bridgePayload(url) {
+  const pathname = url.split('?')[0];
+  if (pathname.endsWith('/health')) {
+    return { ok: true, data: { bridge: 'zukong-rex-qx', version: bridgeVersion, activeCandidates: 3 } };
+  }
+  const detail = {
+    price: bridgeLocked ? 10 : 0,
+    alreadyBuy: bridgeLocked ? 0 : 1,
+    videoInfo: { id: 101, title: '池内条目', info: '号池简介', thumbnail: 'https://img.invalid/p.jpg', gold: bridgeLocked ? 10 : 0 }
+  };
+  if (pathname.endsWith('/detail')) {
+    return { ok: true, data: { detail, streamUrl: bridgeLocked ? '' : 'https://bao.zkscdn.com/stream/101/index.m3u8', locked: bridgeLocked } };
+  }
+  if (pathname.endsWith('/play')) {
+    return { ok: true, data: { locked: bridgeLocked, streamUrl: bridgeLocked ? '' : 'https://bao.zkscdn.com/stream/101/index.m3u8' } };
+  }
+  return { ok: false, error: '不支持的操作' };
+}
+
 const sandbox = {
   console: { log() {} }, Date, Math, JSON, Object, Array, String, Number, parseInt, isFinite,
   encodeURIComponent, decodeURIComponent, escape, unescape, TextDecoder, TextEncoder, Uint8Array,
@@ -39,7 +63,14 @@ const sandbox = {
         if (url.includes('/searchVideo/')) return { statusCode: 200, data: { Code: 200, Data: { video: items } } };
         return { statusCode: 200, data: { Code: 200, Data: { list: items } } };
       },
-      async get(url) { calls.push(url); return { statusCode: 200, data: { Code: 200, Data: { list: items } } }; }
+      async get(url) {
+        calls.push(url);
+        if (url.indexOf(BRIDGE) === 0) {
+          if (!bridgeUp) throw new Error('network error');
+          return { statusCode: 200, data: bridgePayload(url) };
+        }
+        return { statusCode: 200, data: { Code: 200, Data: { list: items } } };
+      }
     }
   }
 };
@@ -47,11 +78,15 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox, { filename: 'zukong-rex.js', timeout: 3000 });
 
+const bridgeCalls = () => calls.filter(u => u.indexOf(BRIDGE) === 0);
+
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.zukong.rex');
-  assert.equal(meta.version, '0.2.1');
+  assert.equal(meta.version, '0.3.0');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
+  assert.ok(meta.modules.find(m => m.id === 'loadResource'));
+  assert.equal(meta.globalParams.find(p => p.name === 'accountMode').value, 'auto');
 
   const hot = await sandbox.loadHot({ page: '1' });
   assert.equal(hot.length, 1);
@@ -85,18 +120,63 @@ vm.runInContext(source, sandbox, { filename: 'zukong-rex.js', timeout: 3000 });
   assert.equal(afterFailover.length, 1);
   assert.ok(calls.some(u => u.includes('svc.grapefruitmac.xyz')));
 
-  const detail = await sandbox.loadDetail('zk:101');
+  // 默认 auto：桥不在线时回落游客，详情和播放都照常
+  const detail = await sandbox.loadDetail('zk:101', { accountMode: 'auto' });
   assert.equal(detail.title, '测试条目');
   assert.equal(detail.duration, undefined); // 01:30:30 假时长已过滤
   assert.equal(detail.description, '测试简介');
   assert.match(detail.videoUrl, /\/getVideoStream\/appkey\/.+\/stream\/index\.m3u8\?/);
   assert.equal(detail.episodeItems.length, 1);
+  assert.ok(bridgeCalls().length > 0);
 
-  const resources = await sandbox.loadResource({ link: 'zk:101' });
+  const resources = await sandbox.loadResource({ link: 'zk:101', accountMode: 'auto' });
   assert.equal(resources.length, 1);
-  assert.equal(resources[0].name, '线路一');
+  assert.equal(resources[0].name, '游客线路');
   assert.match(resources[0].url, /video_id=101/);
   assert.equal(resources[0].customHeaders.Referer, 'https://ios.zks03.cc/');
+
+  // 仅游客模式完全不碰桥
+  const beforeGuest = calls.length;
+  const guestDetail = await sandbox.loadDetail('zk:101', { accountMode: 'guest' });
+  assert.equal(guestDetail.title, '测试条目');
+  assert.equal(bridgeCalls().filter((u, i) => calls.indexOf(u) >= beforeGuest).length, 0);
+
+  // pool 模式：桥不在线时必须报桥接错误，而不是悄悄退化
+  await assert.rejects(sandbox.loadResource({ link: 'zk:101', accountMode: 'pool' }), /QX 桥接网络失败/);
+
+  // 桥在线：auto/pool 优先用号池，详情、线路都来自桥
+  bridgeUp = true;
+  const poolDetail = await sandbox.loadDetail('zk:101', { accountMode: 'pool' });
+  assert.equal(poolDetail.title, '池内条目');
+  assert.equal(poolDetail.description, '号池简介');
+  assert.equal(poolDetail.videoUrl, 'https://bao.zkscdn.com/stream/101/index.m3u8');
+  assert.equal(poolDetail.episodeItems.length, 1);
+
+  const poolResources = await sandbox.loadResource({ link: 'zk:101', accountMode: 'pool' });
+  assert.equal(poolResources.length, 1);
+  assert.equal(poolResources[0].name, '号池播放');
+  assert.equal(poolResources[0].url, 'https://bao.zkscdn.com/stream/101/index.m3u8');
+
+  // 健康检查
+  const health = await sandbox.loadBridgeStatus();
+  assert.equal(health.length, 1);
+  assert.match(health[0].title, /桥接正常 · 0\.3\.0/);
+  assert.match(health[0].subtitle, /3/);
+
+  bridgeVersion = '0.2.9';
+  await assert.rejects(sandbox.loadBridgeStatus(), /版本不匹配/);
+  bridgeVersion = '0.3.0';
+
+  // 号池账号没买：pool 模式如实报锁定，auto 模式回落游客
+  bridgeLocked = true;
+  const lockedPool = await sandbox.loadDetail('zk:101', { accountMode: 'pool' });
+  assert.match(lockedPool.description, /需在号池账号中解锁/);
+  assert.equal(lockedPool.videoUrl, undefined);
+  await assert.rejects(sandbox.loadResource({ link: 'zk:101', accountMode: 'pool' }), /号池账号无可播放授权/);
+  const autoFallback = await sandbox.loadResource({ link: 'zk:101', accountMode: 'auto' });
+  assert.equal(autoFallback[0].name, '游客线路');
+  bridgeLocked = false;
+  bridgeUp = false;
 
   // 聚合播放不得劫持 TMDB 数字 ID 或其他模块链接
   const beforeForeign = calls.length;
@@ -105,9 +185,9 @@ vm.runInContext(source, sandbox, { filename: 'zukong-rex.js', timeout: 3000 });
   assert.equal(calls.length, beforeForeign);
 
   paid = true;
-  const lockedDetail = await sandbox.loadDetail('zk:101');
+  const lockedDetail = await sandbox.loadDetail('zk:101', { accountMode: 'guest' });
   assert.match(lockedDetail.description, /金币 10/);
-  await assert.rejects(sandbox.loadResource({ link: 'zk:101' }), /请先在官网解锁/);
+  await assert.rejects(sandbox.loadResource({ link: 'zk:101', accountMode: 'guest' }), /请先在官网解锁/);
   process.stdout.write('PASS zukong-rex offline tests\n');
 })().catch(error => {
   try { fs.writeFileSync(path.join(__dirname, 'zukong-rex.test.err'), String(error && error.stack || error)); } catch (e) {}

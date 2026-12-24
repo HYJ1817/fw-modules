@@ -38,6 +38,8 @@ const IGNORE = new Set([
   "clients5.google.com",
   "wsrv.nl",
   "i0.wp.com",
+  // 本地 QX 桥接的占位域名：必须由 QX 重写在本机应答，不能进代理规则
+  "txscript.pages.dev",
 ]);
 
 /** 仅接受本仓库生成的两字段域名规则子集，不是通用客户端配置解析器。 */

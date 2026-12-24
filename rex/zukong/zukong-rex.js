@@ -1,17 +1,22 @@
-/* 足控社 · Rex 0.2.1
- * 直连站点 appapi（支持备用域名切换与 Widget.storage 游客会话持久化）；不读取、不上传你的账号凭据。
- * 列表、分类（国产/韩国/亚洲/动漫/欧美/日本/试看/最新）、搜索、详情与播放线路；金币/VIP 内容需在官网解锁后播放。
+/* 足控社 · Rex 0.3.0
+ * 直连站点 appapi；可选通过 QX 本地桥接轮换自有 UID 号池，池数据仅保存在 QX 本地。
+ * 详情和播放权限以站点对当前 UID 的真实返回为准。
  */
 var WidgetMetadata = {
   id: "hyj1817.zukong.rex",
   title: "足控社",
-  version: "0.2.1",
+  version: "0.3.0",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
-  description: "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。直连 appapi，游客会话独立。",
+  description: "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。支持通过 QX 本地桥接使用自有号池，服务器授权状态原样保留。",
   site: "https://ios.zks03.cc",
   detailCacheDuration: 0,
   globalParams: [
+    { name: "accountMode", title: "播放账号", type: "enumeration", value: "auto", enumOptions: [
+      { title: "优先使用 QX 号池", value: "pool" },
+      { title: "自动（桥不可用时使用游客）", value: "auto" },
+      { title: "仅游客账号", value: "guest" }
+    ] },
     { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
       { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
     ] },
@@ -43,6 +48,7 @@ var WidgetMetadata = {
         { name: "keyword", title: "关键词", type: "input" },
         { name: "page", title: "页码", type: "page", value: "1" }
       ] },
+    { id: "bridge", title: "QX 桥接状态", functionName: "loadBridgeStatus", type: "video", cacheDuration: 0, params: [] },
     { id: "loadResource", title: "播放线路", functionName: "loadResource", type: "stream", cacheDuration: 0, params: [] }
   ],
   search: { id: "search", title: "足控社搜索", functionName: "search",
@@ -67,6 +73,8 @@ var ZK_AUTH_KEY = "zk_auth_v1";
 var ZK_CID_KEY = "zk_preview_cid_v1";
 var ZK_BASE_KEY = "zk_api_base_v1";
 var ZK_PREFS_KEY = "zk_prefs_v1";
+var ZKQX_BASE = "https://txscript.pages.dev/zukong-rex/v1";
+var ZKQX_SETUP = "请开启 Quantumult X 及足控社桥接规则，并启用 txscript.pages.dev 的 MITM。";
 var ZK_AUTH_TTL = 20 * 60 * 1000;
 var ZK_CID_TTL = 24 * 60 * 60 * 1000;
 var ZK_BASE_TTL = 6 * 60 * 60 * 1000;
@@ -101,15 +109,70 @@ function zkReadJson(key) {
 }
 function zkSavePrefs(params) {
   if (!params || typeof params !== "object") return;
-  if (typeof params.playerType === "string" && ["auto", "system", "app"].indexOf(params.playerType) >= 0) {
-    zkStorageSet(ZK_PREFS_KEY, { playerType: params.playerType });
-  }
+  var saved = zkReadJson(ZK_PREFS_KEY) || {};
+  if (typeof params.playerType === "string" && ["auto", "system", "app"].indexOf(params.playerType) >= 0) saved.playerType = params.playerType;
+  if (typeof params.accountMode === "string" && ["pool", "auto", "guest"].indexOf(params.accountMode) >= 0) saved.accountMode = params.accountMode;
+  zkStorageSet(ZK_PREFS_KEY, saved);
 }
 function zkPlayerType(params) {
   var saved = zkReadJson(ZK_PREFS_KEY);
   var value = String((params && params.playerType) || (saved && saved.playerType) || "auto").toLowerCase();
   return (value === "system" || value === "app") ? value : "";
 }
+function zkAccountMode(params) {
+  var saved = zkReadJson(ZK_PREFS_KEY);
+  // 默认 auto：桥没装或不在线时回落到游客，不能默认 pool 把所有人都挡在门外
+  var value = String((params && params.accountMode) || (saved && saved.accountMode) || "auto").toLowerCase();
+  return ["pool", "auto", "guest"].indexOf(value) >= 0 ? value : "auto";
+}
+function zkBridgeQuery(query) {
+  var parts = [], key;
+  for (key in query) if (Object.prototype.hasOwnProperty.call(query, key) && query[key] !== undefined && query[key] !== null) {
+    parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(query[key])));
+  }
+  return parts.length ? "?" + parts.join("&") : "";
+}
+async function zkBridgeGet(path, query) {
+  var response;
+  try {
+    var options = {
+      headers: { "Accept": "application/json", "Cache-Control": "no-cache, no-store", "Pragma": "no-cache" },
+      timeout: 20
+    };
+    response = await Widget.http.get(ZKQX_BASE + path + zkBridgeQuery(query || {}), options);
+  } catch (e) { throw zkErr("QX 桥接网络失败。" + ZKQX_SETUP); }
+  var status = Number(response && response.statusCode);
+  if (status >= 400) throw zkErr("QX 桥接返回 HTTP " + status + "。" + ZKQX_SETUP);
+  var body = zkParse(response);
+  if (!body || body.ok !== true) throw zkErr(zkClean(body && body.error, 240) || ("QX 桥接响应异常。" + ZKQX_SETUP));
+  return body.data;
+}
+async function zkBridgeDetail(id, action) {
+  var data = await zkBridgeGet("/" + action, { id: id });
+  // /detail 带完整详情；/play 只回 locked 与 streamUrl，不能按详情校验
+  if (action === "detail" && (!data || !data.detail || !data.detail.videoInfo)) throw zkErr("QX 号池桥接详情格式不符");
+  if (data && data.streamUrl && !/^https:\/\/[^\s]+$/i.test(String(data.streamUrl))) throw zkErr("QX 桥接返回了无效播放地址");
+  return data || {};
+}
+function zkItemFromDetail(data) {
+  var info = data && data.videoInfo;
+  var item = zkItem(info);
+  if (!item) throw zkErr("详情缺少必要字段");
+  var desc = zkClean(info.info, 2000);
+  if (desc) item.description = desc;
+  return item;
+}
+function zkAttachStream(item, url, pType) {
+  if (!item || !url) return item;
+  item.videoUrl = url;
+  item.customHeaders = zkStreamHeaders();
+  if (pType) item.playerType = pType;
+  item.episodeItems = [{ id: item.id, type: "url", mediaType: "tv", title: "正片", episode: 1,
+    link: item.id, videoUrl: url, customHeaders: zkStreamHeaders() }];
+  if (pType) item.episodeItems[0].playerType = pType;
+  return item;
+}
+
 function zkBaseList() {
   if (!zkActiveBase) {
     var saved = zkReadJson(ZK_BASE_KEY);
@@ -447,51 +510,69 @@ function zkStream(id, uid, token, line) {
     "&line_index=" + encodeURIComponent(String(line || 0));
 }
 function zkStreamHeaders() { return { "User-Agent": ZK_UA, "Referer": ZK_ORIGIN + "/" }; }
-async function loadDetail(link) {
+async function loadDetail(link, params) {
+  params = params && typeof params === "object" ? params : {};
+  zkSavePrefs(params);
   var id = zkParseLink(link);
   if (!id) throw zkErr("无法识别的详情链接");
-  var detail = await zkDetail(id);
-  var item = zkItem(detail.info);
-  if (!item) throw zkErr("详情缺少必要字段");
-  var desc = zkClean(detail.info.info, 2000);
-  if (desc) item.description = desc;
-  var price = Number(detail.data.price || detail.info.gold || 0);
-  if (zkLocked(detail.data, detail.info)) {
-    item.description = (item.description ? item.description + "\n" : "") + "需在官网解锁（金币 " + price + "）";
-  } else if (detail.auth.token) {
-    var pType = zkPlayerType(null);
-    var url = zkStream(id, detail.auth.uid, detail.auth.token, 0);
-    item.videoUrl = url;
-    item.customHeaders = zkStreamHeaders();
-    if (pType) item.playerType = pType;
-    var ep = {
-      id: item.id, type: "url", mediaType: "tv", title: "正片", episode: 1, link: item.id,
-      videoUrl: url, customHeaders: zkStreamHeaders()
-    };
-    if (pType) ep.playerType = pType;
-    item.episodeItems = [ep];
+  var mode = zkAccountMode(params), bridged = null, detail;
+  if (mode !== "guest") {
+    try { bridged = await zkBridgeDetail(id, "detail"); }
+    catch (e) { if (mode === "pool") throw e; }
   }
-  return item;
+  if (bridged) {
+    var poolItem = zkItemFromDetail(bridged.detail);
+    if (zkLocked(bridged.detail, bridged.detail.videoInfo) || bridged.locked) {
+      var poolPrice = Number(bridged.detail.price || bridged.detail.videoInfo.gold || 0);
+      poolItem.description = (poolItem.description ? poolItem.description + "\n" : "") + "需在号池账号中解锁（金币 " + poolPrice + "）";
+      return poolItem;
+    }
+    return zkAttachStream(poolItem, bridged.streamUrl, zkPlayerType(params));
+  }
+  detail = await zkDetail(id);
+  var guestItem = zkItemFromDetail(detail.data);
+  if (!zkLocked(detail.data, detail.info) && detail.auth.token) {
+    return zkAttachStream(guestItem, zkStream(id, detail.auth.uid, detail.auth.token, 0), zkPlayerType(params));
+  }
+  if (zkLocked(detail.data, detail.info)) {
+    var guestPrice = Number(detail.data.price || detail.info.gold || 0);
+    guestItem.description = (guestItem.description ? guestItem.description + "\n" : "") + "需在官网解锁（金币 " + guestPrice + "）";
+  }
+  return guestItem;
 }
 async function loadResource(params) {
   params = params || {};
   if (String(params.multiSource || "").toLowerCase() === "disabled") return [];
   zkSavePrefs(params);
-  // 严格要求 zk: 前缀，避免聚合播放时误劫持 TMDB 或其他模块的数字 ID。
   var id = zkParseLink(params.link) || zkParseLink(params.id);
   if (!id) return [];
+  var mode = zkAccountMode(params), pType = zkPlayerType(params);
+  if (mode !== "guest") {
+    try {
+      var bridged = await zkBridgeDetail(id, "play");
+      if (bridged.locked || !bridged.streamUrl) throw zkErr("该号池账号无可播放授权，服务器状态保持原样");
+      var qxEntry = { name: "号池播放", url: bridged.streamUrl, customHeaders: zkStreamHeaders() };
+      if (pType) qxEntry.playerType = pType;
+      return [qxEntry];
+    } catch (e) { if (mode === "pool") throw e; }
+  }
   var detail = await zkDetail(id);
   if (zkLocked(detail.data, detail.info)) {
     var price = Number(detail.data.price || detail.info.gold || 0);
     throw zkErr("请先在官网解锁该视频（金币 " + price + "）");
   }
   if (!detail.auth.token) throw zkErr("登录失败，暂时无法获取播放地址");
-  var entry = {
-    name: "线路一",
-    url: zkStream(id, detail.auth.uid, detail.auth.token, 0),
-    customHeaders: zkStreamHeaders()
-  };
-  var pType = zkPlayerType(params);
+  var entry = { name: "游客线路", url: zkStream(id, detail.auth.uid, detail.auth.token, 0), customHeaders: zkStreamHeaders() };
   if (pType) entry.playerType = pType;
   return [entry];
+}
+async function loadBridgeStatus() {
+  var data = await zkBridgeGet("/health", {});
+  if (!data || data.bridge !== "zukong-rex-qx" || data.version !== WidgetMetadata.version) {
+    throw zkErr("QX 桥接版本不匹配，请更新成套脚本");
+  }
+  return [{ id: "zk:bridge", type: "url", mediaType: "tv", link: "zk:bridge",
+    title: "足控社 QX 桥接正常 · " + data.version,
+    subtitle: "可用 UID " + String(data.activeCandidates || 0),
+    description: "号池保存在 QX 本地。详情与播放授权由站点原样判定。" }];
 }
