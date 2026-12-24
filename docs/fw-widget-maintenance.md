@@ -189,25 +189,11 @@ var wasm = (html.match(/data-bg=["']([^"']+\.wasm)["']/i) || [])[1] || DEFAULT_W
 
 ## 四、改完之后的发布流程
 
-```bash
-# 1. 提升版本号（必做，否则客户端不会拉新）
-#    改 widgets/<模块>.js 里的 WidgetMetadata.version
-
-# 2. 构建 + 校验
-npm run verify:fast
-
-# 3. 实网验证
-npm run test:<模块>:live
-
-# 4. 提交推送
-git add -A && git commit && git push
-
-# 5. 清 CDN 缓存（必做，jsDelivr 对 @main 有缓存）
-curl "https://purge.jsdelivr.net/gh/HYJ1817/fw-modules@main/widgets/<模块>.js"
-```
-
-**注意 GitHub Pages 推送后有约 1 分钟构建延迟**，期间会继续服务旧文件。
-raw 与 jsDelivr 立即生效。
+1. 修改模块源码并提升 `WidgetMetadata.version`。带生成标记的 `widgets/*.js` 由 `lib/`、`rex/` 等源码构建，先核对对应构建脚本，不直接修改产物。
+2. 运行相关构建与测试。逐站播放源的实网测试仅按需运行；离线测试和实机验证分别记录。
+3. 先提交包含组件产物的版本，再更新对应 `.fwd` 的元数据与组件地址。组件地址固定到包含该产物的提交；批量重建时，`npm run generate:index` 使用执行时的 `HEAD`。回看清单差异，确认没有无关的变动。
+4. 执行 `npm run check:manifests` 和 `npm run check:rules`，再提交清单。需要完整离线回归时运行 `npm run verify`。
+5. 发布后核对跟随 `main` 的 Raw 清单和它指向的固定组件地址，再在客户端刷新原订阅。Raw 也可能短暂返回旧清单；固定提交的组件 URL 不需要清 CDN 缓存。
 
 ---
 
@@ -218,7 +204,7 @@ raw 与 jsDelivr 立即生效。
 - [ ] 实网测试通过，且断言了**地址是直链**（不是需要二次解析的网页）
 - [ ] `npm run verify:fast` 退出码 0
 - [ ] 清单版本号已同步（`npm run check:manifests` 无错误）
-- [ ] CDN 缓存已清
+- [ ] Raw 清单已更新，组件 URL 指向的产物与发布版本一致
 - [ ] **在真机上实际播过一集** —— 本地测试通过不等于设备上能播
 
 最后一条最重要。本地跑通只证明逻辑对，真机才能验证网络、宿主行为、播放器兼容性。
