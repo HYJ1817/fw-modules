@@ -188,6 +188,14 @@ host-suffix, hnxyjws.com
 # 欢爱视频备用前端（83yop51.）
 host-suffix, agfnzo.com
 
+# ── MemoJav ──
+# MemoJav 主站与播放接口（/hls/get_video_info.php）
+host-suffix, memojav.org
+# MemoJav 播放 CDN（video10.）
+host-suffix, memojav.net
+# MemoJav 封面原图（pics.dmm.co.jp）
+host-suffix, dmm.co.jp
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 # ONE 后端 API（随机前缀）
 host-keyword, mfpt8g.com

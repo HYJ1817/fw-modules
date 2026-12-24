@@ -141,6 +141,14 @@ const GROUPS = [
     ],
   },
   {
+    title: "MemoJav",
+    items: [
+      { suffix: "memojav.org", note: "MemoJav 主站与播放接口（/hls/get_video_info.php）" },
+      { suffix: "memojav.net", note: "MemoJav 播放 CDN（video10.）" },
+      { suffix: "dmm.co.jp", note: "MemoJav 封面原图（pics.dmm.co.jp）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [
