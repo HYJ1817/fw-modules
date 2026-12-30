@@ -189,6 +189,8 @@ var wasm = (html.match(/data-bg=["']([^"']+\.wasm)["']/i) || [])[1] || DEFAULT_W
 
 ## 四、改完之后的发布流程
 
+完整离线校验使用 npm run verify，现已包含全部构建与桥接测试。Jable、91Porn、Bitch Lives 的维护入口是 lib/standalone/ 下的适配代码快照；其原始上游改写前源码不在本仓库中。Rex 的自定义 HTTP 超时应通过 Widget.http.request 设置，单位为秒；storage.set 不支持第三个 TTL 参数。
+
 1. 修改模块源码并提升 `WidgetMetadata.version`。带生成标记的 `widgets/*.js` 由 `lib/`、`rex/` 等源码构建，先核对对应构建脚本，不直接修改产物。
 2. 运行相关构建与测试。逐站播放源的实网测试仅按需运行；离线测试和实机验证分别记录。
 3. 先提交包含组件产物的版本，再更新对应 `.fwd` 的元数据与组件地址。组件地址固定到包含该产物的提交；批量重建时，`npm run generate:index` 使用执行时的 `HEAD`。回看清单差异，确认没有无关的变动。

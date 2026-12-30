@@ -22,7 +22,7 @@ WidgetMetadata = {
   author: "HYJ1817",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
   site: "https://anime.girigirilove.icu",
-  version: "1.0.1",
+  version: "1.0.2",
   requiredVersion: "0.0.2",
   detailCacheDuration: 60,
   globalParams: [
@@ -181,10 +181,10 @@ function ggCtx(params) {
         for (var key in options.headers || {}) {
           if (Object.prototype.hasOwnProperty.call(options.headers, key)) headers[key] = options.headers[key];
         }
-        var response = await Widget.http.get(url, {
-          headers: headers,
-          timeout: Math.max(5, Number(settings.timeout) || 18) * 1000,
-        });
+        var response = typeof Widget.http.request === "function"
+          ? await Widget.http.request({ url: url, method: "GET", headers: headers,
+            timeout: Math.max(3, Math.min(40, Number(settings.timeout) || 18)) })
+          : await Widget.http.get(url, { headers: headers });
         return {
           status: Number(response && (response.status || response.statusCode)) || 200,
           headers: (response && response.headers) || {},

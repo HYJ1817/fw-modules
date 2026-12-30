@@ -36,6 +36,7 @@
 
 - [独立诊断模块](docs/fw-diagnostics.md)：检查宿主环境和播放源调用。
 - [维护手册](docs/fw-widget-maintenance.md)：排查源站失效、测试和发布。
+- [播放与发布可靠性修复](docs/reliability-fixes.md)：缓存、选集、超时、完整构建与发布校验；本地运行 npm run verify 可执行完整离线验证。
 
 ## 来源与致谢
 

@@ -1,4 +1,4 @@
-/* MemoJav · Rex 0.1.0
+/* MemoJav · Rex 0.1.1
  * 站点 memojav.org：列表与详情是服务端渲染的公开 HTML；正片地址由 /hls/get_video_info.php 换取。
  * 签名照站点 /static/main.js 的 video_sig()：btoa(毫秒时间戳) 末 12 位起取 10 位为 sig，
  * sts = 1 + Σ sig[i].charCodeAt(0) * i * 1743；sig 带时间戳，每次请求都要重算。
@@ -9,13 +9,16 @@
 var WidgetMetadata = {
   id: "hyj1817.memojav.rex",
   title: "MemoJav",
-  version: "0.1.0",
+  version: "0.1.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "首页热门、最新、最佳、精选分类、番号搜索、详情与正片播放。直连站点公开页面，无需登录。",
   site: "https://memojav.org/",
   detailCacheDuration: 300,
   globalParams: [
+    { name: "probeDuration", title: "播放前补充时长", type: "enumeration", value: "off", description: "默认直接返回线路；开启时额外请求媒体清单，可能增加等待", enumOptions: [
+      { title: "关闭", value: "off" }, { title: "开启", value: "on" }
+    ] },
     { name: "coverStyle", title: "封面样式", type: "enumeration", value: "proxy", enumOptions: [
       { title: "竖版裁剪（推荐）", value: "proxy" },
       { title: "原图直连", value: "direct" }
@@ -205,7 +208,7 @@ function mjHttpErrCode(err) {
   var match = /\bHTTP\s+(\d{3})\b/i.exec(String((err && err.message) || ""));
   return match ? match[1] : "";
 }
-async function mjHttpGet(url, accept) {
+async function mjHttpGet(url, accept, timeout) {
   var headers = {
     "User-Agent": MJ_UA,
     "Accept": accept || "text/html,application/xhtml+xml,*/*;q=0.8",
@@ -214,13 +217,14 @@ async function mjHttpGet(url, accept) {
   var response;
   try {
     if (typeof Widget.http.request === "function") {
-      response = await Widget.http.request({ url: url, method: "GET", headers: headers, timeout: 20 });
+      response = await Widget.http.request({ url: url, method: "GET", headers: headers, timeout: timeout || 20 });
     } else {
       response = await Widget.http.get(url, { headers: headers });
     }
   } catch (e) {
     var code = mjHttpErrCode(e);
-    throw mjErr(code ? "站点返回 HTTP " + code : "网络请求失败，请检查网络或代理");
+    if (code) return { status: Number(code), text: "" };
+    throw mjErr("网络请求失败，请检查网络或代理");
   }
   var status = Number(response && (response.statusCode != null ? response.statusCode : (response.status != null ? response.status : 0)));
   var data = response && response.data !== undefined ? response.data : response;
@@ -316,7 +320,12 @@ function mjCards(html, params) {
 }
 async function mjList(path, params) {
   var html = await mjFetchPage(path, true);
-  return html ? mjCards(html, params) : [];
+  if (!html) return [];
+  var items = mjCards(html, params);
+  if (!items.length && !/class=["'][^"']*\b(?:empty|no-results|no-videos)\b|\b(?:no videos found|no results found|nothing found)\b/i.test(html)) {
+    throw mjErr("未能解析到有效列表，站点可能改版");
+  }
+  return items;
 }
 async function loadHome(params) {
   mjSavePrefs(params);
@@ -494,11 +503,18 @@ function mjStreamUrl(raw, code) {
   if (!m) return "";
   var host = m[1].toLowerCase();
   var path = m[2].toLowerCase();
-  if (host.indexOf("memojav.") < 0) return "";
+  if (!/(?:^|\.)memojav\.[a-z]{2,}$/i.test(host)) return "";
   if (path.indexOf("stream/" + String(code).toLowerCase() + "/") !== 0) return "";
   return text;
 }
 function mjRemember(code, stream) {
+  var now = Date.now(), keys = Object.keys(mjStreamCache);
+  keys.forEach(function (key) {
+    if (now - mjStreamCache[key].t >= MJ_STREAM_TTL) delete mjStreamCache[key];
+  });
+  keys = Object.keys(mjStreamCache).filter(function (key) { return key !== code; });
+  keys.sort(function (a, b) { return mjStreamCache[a].t - mjStreamCache[b].t; });
+  while (keys.length >= 32) delete mjStreamCache[keys.shift()];
   mjStreamCache[code] = { t: Date.now(), v: stream };
 }
 function mjRecalled(code) {
@@ -520,6 +536,9 @@ async function mjResolve(code) {
       continue;
     }
     if (res.status === 429) throw mjErr("请求过于频繁，请稍后重试");
+    if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 410) {
+      throw mjErr("取播放地址失败（HTTP " + res.status + "）");
+    }
     if (res.status < 200 || res.status >= 300) {
       lastError = mjErr("取播放地址失败（HTTP " + res.status + "）");
       continue;
@@ -564,7 +583,7 @@ function mjFormatDuration(sec) {
 async function mjDuration(url) {
   // 播放列表里全是 8 秒左右的分片，累加 #EXTINF 就是整片时长；失败不影响播放
   try {
-    var res = await mjHttpGet(url, "*/*");
+    var res = await mjHttpGet(url, "*/*", 3);
     if (res.status < 200 || res.status >= 300) return 0;
     var total = 0, m, re = /#EXTINF:\s*([0-9]+(?:\.[0-9]+)?)/g;
     while ((m = re.exec(res.text))) total += Number(m[1]);
@@ -586,9 +605,9 @@ async function loadResource(params) {
     url: stream.url,
     customHeaders: mjStreamHeaders()
   };
-  if (stream.type === "hls") {
-    var duration = await mjDuration(stream.url);
-    var text = mjFormatDuration(duration);
+  if (stream.type === "hls" && params.probeDuration === "on") {
+    if (!stream.duration) stream.duration = await mjDuration(stream.url);
+    var text = mjFormatDuration(stream.duration);
     if (text) entry.description = text;
   }
   var pType = mjPlayerType(params);

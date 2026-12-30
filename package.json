@@ -13,7 +13,7 @@
     "test:rules": "node tests/rules.test.js",
     "test": "node tests/widgets.test.js",
     "test:maccms": "node tests/maccms.test.js",
-    "verify:fast": "npm run build:maccms && npm run build:huangguo && npm run build:supjav-webox && npm run build:girigiri && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:gua51 && npm run test:dsp91 && npm run test:av91 && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run test:getav && npm run test:tangxin && npm run test:serifan && npm run test:zukong && npm run test:zukong:bridge && npm run test:yeweiyang && npm run test:huanai && npm run test:memojav && npm run test:av123 && npm run check:manifests && npm run test:rules && npm run check:rules",
+    "verify:fast": "npm run build && npm run test:maccms && npm run test:huangguo && npm run test:supjav-webox && npm run test:girigiri && npm run test:heitao && npm run test:javday && npm run test:jable && npm run test:porn91 && npm run test:bitchlives && npm run test:gua51 && npm run test:dsp91 && npm run test:av91 && npm run test:missav-resource && npm run test:missav-site && npm run test:missav-actress && npm run test:getav && npm run test:tangxin && npm run test:serifan && npm run test:zukong && npm run test:zukong:bridge && npm run test:yeweiyang && npm run test:huanai && npm run test:memojav && npm run test:av123 && npm run check:manifests && npm run test:rules && npm run check:rules && npm run test:reliability && npm run test:manifests && npm run test:tangxin:bridge && npm run test:diagnostics",
     "verify": "npm run verify:fast && npm test",
     "test:maccms:live": "node tests/maccms-live.test.js",
     "test:4kvm:live": "node tests/4kvm-live.test.js",
@@ -68,10 +68,17 @@
     "build:memojav": "node scripts/build-memojav.js",
     "test:memojav": "node rex/memojav/memojav-rex.test.js",
     "build:av123": "node scripts/build-av123.js",
-    "test:av123": "node rex/av123/av123-rex.test.js"
+    "test:av123": "node rex/av123/av123-rex.test.js",
+    "test:reliability": "node tests/reliability.test.js",
+    "test:manifests": "node tests/manifests.test.js",
+    "test:tangxin:bridge": "node rex/tangxin/module-tests.js && node rex/tangxin/cover-tests.js && node rex/tangxin/bridge-integration.test.js && node rex/tangxin/search-chain.test.js",
+    "test:diagnostics": "node tests/fw-diagnostics.test.js"
   },
   "devDependencies": {
     "jquery": "^4.1.0",
     "jsdom": "^31.0.1"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

@@ -41,7 +41,7 @@ vm.runInContext(source, sandbox, { filename: 'huanai-rex.js', timeout: 3000 });
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.huanai.rex');
-  assert.equal(meta.version, '0.2.0');
+  assert.equal(meta.version, '0.2.1');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
 
   const latest = await sandbox.loadLatest();

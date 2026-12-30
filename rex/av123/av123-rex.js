@@ -1,4 +1,4 @@
-/* 123AV · Rex 0.1.0
+/* 123AV · Rex 0.1.1
  * 站点 123av.com：列表与详情都是服务端渲染的公开 HTML，不需要登录。
  * 列表：.card（a.card__cover 指向 /<lang>/v/<slug>），标题形如「CODE — 标题」，每页 12 条。
  * 详情：h1.watch__title、.watch__info-row 信息行、.watch__desc-text 简介；
@@ -10,7 +10,7 @@
 var WidgetMetadata = {
   id: "hyj1817.av123.rex",
   title: "123AV",
-  version: "0.1.0",
+  version: "0.1.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "首页推荐、新发布、热门、热播榜、分类筛选、关键词搜索、详情与多线路播放。直连站点公开页面，无需登录。",
@@ -23,6 +23,9 @@ var WidgetMetadata = {
       { title: "日本語", value: "ja" }
     ] },
     { name: "site", title: "站点地址", type: "input", description: "留空使用 https://123av.com，域名变更时可填写新的 HTTPS 地址" },
+    { name: "probeDuration", title: "播放前补充时长", type: "enumeration", value: "off", description: "默认直接返回线路；开启时额外请求媒体清单，可能增加等待", enumOptions: [
+      { title: "关闭", value: "off" }, { title: "开启", value: "on" }
+    ] },
     { name: "multiSource", title: "聚合播放", type: "enumeration", value: "enabled", enumOptions: [
       { title: "启用", value: "enabled" }, { title: "禁用", value: "disabled" }
     ] },
@@ -103,6 +106,7 @@ var AV123_SITE = "https://123av.com";
 var AV123_UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
 var AV123_LINK = "av123:";
 var AV123_PREFS_KEY = "hyj1817.av123.prefs";
+var AV123_DETAIL_KEY = "hyj1817.av123.details.v1";
 var AV123_SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,199}$/i;
 var AV123_EP_RE = /^[1-9][0-9]{0,3}$/;
 var AV123_CATEGORY_PATHS = {
@@ -280,11 +284,11 @@ function av123HttpCode(err) {
   var m = /\bHTTP\s+(\d{3})\b/i.exec(String((err && err.message) || ""));
   return m ? m[1] : "";
 }
-async function av123HttpGet(url, headers) {
+async function av123HttpGet(url, headers, timeout) {
   var response;
   try {
     if (typeof Widget.http.request === "function") {
-      response = await Widget.http.request({ url: url, method: "GET", headers: headers, timeout: 20 });
+      response = await Widget.http.request({ url: url, method: "GET", headers: headers, timeout: timeout || 20 });
     } else {
       response = await Widget.http.get(url, { headers: headers });
     }
@@ -568,6 +572,24 @@ function av123Related($, origin, selfSlug) {
 function av123StreamHeaders(embedOrigin) {
   return { "User-Agent": AV123_UA, "Referer": embedOrigin + "/" };
 }
+function av123CachedDetail(origin, lang, slug, value) {
+  var key = origin + "/" + lang + "/" + slug;
+  var map = av123ReadJson(AV123_DETAIL_KEY) || {}, now = Date.now();
+  if (!value) {
+    var hit = map[key];
+    return hit && hit.t <= now && now - hit.t < 60000 &&
+      Array.isArray(hit.episodes) && hit.episodes.length ? hit : null;
+  }
+  Object.keys(map).forEach(function (k) {
+    if (!map[k] || now - Number(map[k].t || 0) >= 60000 || map[k].t > now) delete map[k];
+  });
+  var keys = Object.keys(map).filter(function (k) { return k !== key; });
+  keys.sort(function (a, b) { return map[a].t - map[b].t; });
+  while (keys.length >= 24) delete map[keys.shift()];
+  map[key] = { t: now, episodes: value.episodes, duration: value.duration || 0 };
+  av123StorageSet(AV123_DETAIL_KEY, map);
+  return map[key];
+}
 async function av123ResolveStreamFromPage(embedUrl, origin) {
   var res = await av123HttpGet(embedUrl, { "User-Agent": AV123_UA, "Accept": "text/html,*/*;q=0.8" });
   if (res.status === 404 || res.status === 410) throw av123Err("播放线路已失效，请刷新详情重试");
@@ -627,13 +649,13 @@ function av123PickVariant(streamUrl, text) {
 }
 async function av123M3u8Duration(streamUrl, headers) {
   try {
-    var res = await av123HttpGet(streamUrl, headers);
+    var res = await av123HttpGet(streamUrl, headers, 3);
     if (res.status && (res.status < 200 || res.status >= 300)) return 0;
     var text = typeof res.data === "string" ? res.data : "";
     if (text.indexOf("#EXTM3U") < 0) return 0;
     var variant = av123PickVariant(streamUrl, text);
     if (variant) {
-      var res2 = await av123HttpGet(variant, headers);
+      var res2 = await av123HttpGet(variant, headers, 3);
       if (res2.status && (res2.status < 200 || res2.status >= 300)) return 0;
       text = typeof res2.data === "string" ? res2.data : "";
     }
@@ -660,7 +682,8 @@ async function loadDetail(link) {
   var split = av123SplitTitle(rawTitle);
   var rows = av123ParseRows($);
   var episodes = av123ExtractEpisodes($, html);
-  var item = { id: av123Link(target.slug), type: "url", mediaType: "tv", title: split.name || rawTitle, link: av123Link(target.slug) };
+  if (target.episode > episodes.length) throw av123Err("该影片没有第 " + target.episode + " 集");
+  var item = { id: av123Link(target.slug, target.episode), type: "url", mediaType: "tv", title: split.name || rawTitle, link: av123Link(target.slug, target.episode) };
   var poster = av123ExtractPoster($, episodes, origin);
   if (poster) item.posterPath = poster;
   var code = split.code || av123RowValue(rows, AV123_CODE_LABEL);
@@ -692,9 +715,12 @@ async function loadDetail(link) {
 
   item.episodeItems = [];
   var pType = av123PlayerType(null);
+  av123CachedDetail(origin, lang, target.slug, { episodes: episodes, duration: episodes.length === 1 ? av123DurationSec(durationText) : 0 });
+  var selectedIndex = target.episode ? target.episode - 1 : 0;
   var firstStream = null;
   if (episodes.length) {
-    try { firstStream = await av123ResolveStream(episodes[0].url); } catch (e) { firstStream = null; }
+    try { firstStream = await av123ResolveStream(episodes[selectedIndex].url); }
+    catch (e) { if (target.episode) throw e; firstStream = null; }
   }
   for (var i = 0; i < episodes.length; i++) {
     var epNo = i + 1;
@@ -704,7 +730,7 @@ async function loadDetail(link) {
       title: episodes.length > 1 ? ("第 " + epNo + " 集") : "正片",
       episode: epNo, link: epLink
     };
-    if (i === 0 && firstStream) {
+    if (i === selectedIndex && firstStream) {
       ep.videoUrl = firstStream.url;
       ep.customHeaders = av123StreamHeaders(firstStream.origin);
       if (pType) ep.playerType = pType;
@@ -727,13 +753,19 @@ async function loadResource(params) {
   if (!target) return [];
   var origin = av123Origin(), lang = av123Lang();
   var detailUrl = origin + "/" + lang + "/v/" + encodeURIComponent(target.slug);
-  var html = av123HtmlFrom(
-    await av123HttpGet(detailUrl, av123HtmlHeaders(lang, origin + "/" + lang)),
-    "影片不存在或已下架"
-  );
-  var $ = Widget.html.load(html);
-  $("template").remove();
-  var episodes = av123ExtractEpisodes($, html);
+  var cached = av123CachedDetail(origin, lang, target.slug);
+  if (!cached) {
+    var html = av123HtmlFrom(
+      await av123HttpGet(detailUrl, av123HtmlHeaders(lang, origin + "/" + lang)),
+      "影片不存在或已下架"
+    );
+    var $ = Widget.html.load(html);
+    $("template").remove();
+    var found = av123ExtractEpisodes($, html);
+    cached = av123CachedDetail(origin, lang, target.slug, { episodes: found,
+      duration: found.length === 1 ? av123DurationSec(av123RowValue(av123ParseRows($), AV123_DURATION_LABEL)) : 0 });
+  }
+  var episodes = cached.episodes;
   if (!episodes.length) throw av123Err("未在该影片详情中找到可用播放线路");
   var wanted = target.episode;
   if (!wanted) {
@@ -751,7 +783,9 @@ async function loadResource(params) {
   };
   var pType = av123PlayerType(params);
   if (pType) entry.playerType = pType;
-  var durText = av123FormatDuration(await av123M3u8Duration(stream.url, headers));
+  var seconds = cached.duration;
+  if (!seconds && params.probeDuration === "on") seconds = await av123M3u8Duration(stream.url, headers);
+  var durText = av123FormatDuration(seconds);
   if (durText) entry.description = durText;
   return [entry];
 }

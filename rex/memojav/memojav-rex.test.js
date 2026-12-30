@@ -112,7 +112,7 @@ function clearStreamCache() {
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.memojav.rex');
-  assert.equal(meta.version, '0.1.0');
+  assert.equal(meta.version, '0.1.1');
   assert.equal(meta.requiredVersion, '0.0.2');
   for (const mod of meta.modules) assert.equal(typeof sandbox[mod.functionName], 'function', mod.functionName);
   assert.equal(meta.search.functionName, 'search');
@@ -222,7 +222,10 @@ function clearStreamCache() {
   assert.equal(resources.length, 1);
   assert.equal(resources[0].name, '正片（HLS）');
   assert.equal(resources[0].url, 'https://video10.memojav.net/stream/PRED-907/master.m3u8');
-  assert.equal(resources[0].description, '00:22'); // 8.34 + 8.34 + 5 = 21.68s
+  assert.equal(resources[0].description, undefined, '默认直接返回线路，不下载媒体清单');
+  assert.equal(calls.some(url => url.includes('/stream/')), false);
+  const measured = await sandbox.loadResource({ link: 'mj:PRED-907', probeDuration: 'on' });
+  assert.equal(measured[0].description, '00:22'); // 8.34 + 8.34 + 5 = 21.68s
   const apiCall = calls.find(url => url.includes('/hls/get_video_info.php'));
   assert.ok(apiCall, '应当请求播放接口');
   const expectedSig = Buffer.from(String(FIXED_NOW)).toString('base64').slice(-12, -2);

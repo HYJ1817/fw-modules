@@ -1,11 +1,11 @@
-/* 欢爱视频 · Rex 0.2.0
+/* 欢爱视频 · Rex 0.2.1
  * 直连站点 /api 公开接口；响应为 base64 位移编码，模块内解码。
  * 公共配置与首页并发拉取并持久化至 Widget.storage；视频 CDN 由 vodPic 的 32 位 md5 推导。
  */
 var WidgetMetadata = {
   id: "hyj1817.huanai.rex",
   title: "欢爱视频",
-  version: "0.2.0",
+  version: "0.2.1",
   requiredVersion: "0.0.2",
   author: "HYJ1817",
   description: "最新、推荐合集、分类、搜索、详情与播放。直连站点公开接口，无需登录。",
@@ -200,10 +200,28 @@ function haReadCached(key, ttl) {
   if (typeof saved === "string") {
     try { saved = JSON.parse(saved); } catch (e) { saved = null; }
   }
-  if (saved && typeof saved === "object" && saved.v && Date.now() - Number(saved.t || 0) < ttl) {
+  if (saved && typeof saved === "object" && saved.v && Number(saved.t) <= Date.now() && Date.now() - Number(saved.t || 0) < ttl) {
     return saved;
   }
   return null;
+}
+function haInstallHome(home, at) {
+  if (!home || !Array.isArray(home.dailyUpdateVods) || !Array.isArray(home.showcases)) throw haErr("首页响应格式不符");
+  // The raw lookup is an index of this snapshot, not a second permanent cache.
+  var map = {}, groups = [home.dailyUpdateVods];
+  for (var i = 0; i < home.showcases.length; i++) {
+    if (home.showcases[i] && Array.isArray(home.showcases[i].vods)) groups.push(home.showcases[i].vods);
+  }
+  for (var j = 0; j < groups.length; j++) {
+    for (var k = 0; k < groups[j].length; k++) {
+      var raw = groups[j][k], id = raw && haId(raw.vodId);
+      if (id && !Object.prototype.hasOwnProperty.call(map, id)) map[id] = raw;
+    }
+  }
+  haRawMap = map;
+  haHomeCache = home;
+  haHomeAt = at;
+  return home;
 }
 async function haCommon() {
   if (haCommonCache && Date.now() - haCommonAt < HA_COMMON_TTL) return haCommonCache;
@@ -221,15 +239,14 @@ async function haCommon() {
   try { return await haCommonFlight; } finally { haCommonFlight = null; }
 }
 async function haHome() {
-  if (haHomeCache && Date.now() - haHomeAt < HA_HOME_TTL) return haHomeCache;
+  if (haHomeCache && haHomeAt <= Date.now() && Date.now() - haHomeAt < HA_HOME_TTL) return haHomeCache;
   var saved = haReadCached(HA_HOME_KEY, HA_HOME_TTL);
-  if (saved) { haHomeCache = saved.v; haHomeAt = Number(saved.t); return haHomeCache; }
+  if (saved) return haInstallHome(saved.v, Number(saved.t));
   if (haHomeFlight) return await haHomeFlight;
   haHomeFlight = (async function () {
     var r = await haGet("/api/cache/film-b/index");
     if (Number(r.code) !== 0 || !r.data) throw haErr("首页加载失败");
-    haHomeCache = r.data;
-    haHomeAt = Date.now();
+    haInstallHome(r.data, Date.now());
     haStorageSet(HA_HOME_KEY, { t: haHomeAt, v: haHomeCache });
     return haHomeCache;
   })();
@@ -246,7 +263,6 @@ function haItem(raw, cat) {
   if (!raw || typeof raw !== "object") return null;
   var id = haId(raw.vodId), title = haClean(raw.vodName, 180);
   if (!id || !title) return null;
-  haRawMap[id] = raw;
   var item = { id: haLink(id), type: "url", mediaType: "tv", title: title, link: haLink(id) };
   var desc = haClean(raw.vodBlurb || raw.vodTag || "", 800);
   if (desc) item.description = desc;
@@ -325,12 +341,8 @@ function haStream(raw) {
   return base.replace(/\/+$/, "") + "/vod/" + m[1] + "/" + (short ? "1/" : "") + "index.m3u8";
 }
 async function haDetail(id) {
-  await haCommon();
+  await Promise.all([haCommon(), haHome()]);
   var raw = haRawMap[id];
-  if (!raw) {
-    await haAll();
-    raw = haRawMap[id];
-  }
   if (!raw) throw haErr("详情为空");
   return raw;
 }

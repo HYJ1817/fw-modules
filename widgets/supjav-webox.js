@@ -22,7 +22,7 @@ WidgetMetadata = {
   author: "HYJ1817",
   icon: "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@main/icon.png",
   site: "https://supjav.blog",
-  version: "1.0.2",
+  version: "1.0.3",
   requiredVersion: "0.0.2",
   detailCacheDuration: 30,
   globalParams: [
@@ -251,10 +251,7 @@ function fwCtx(params) {
         for (var key in options.headers || {}) {
           if (Object.prototype.hasOwnProperty.call(options.headers, key)) headers[key] = options.headers[key];
         }
-        var response = await Widget.http.get(target, {
-          headers: headers,
-          timeout: Math.max(5, Number(settings.timeout) || 18) * 1000,
-        });
+        var response = await fwRequestGet(target, headers, Number(settings.timeout) || 18);
         return {
           status: Number(response && (response.status || response.statusCode)) || 200,
           headers: (response && response.headers) || {},
@@ -318,6 +315,14 @@ async function fwWithRetry(task, attempts) {
   throw lastError;
 }
 
+async function fwRequestGet(url, headers, seconds) {
+  if (typeof Widget.http.request === "function") {
+    return await Widget.http.request({ url: url, method: "GET", headers: headers,
+      timeout: Math.max(3, Math.min(40, seconds)) });
+  }
+  return await Widget.http.get(url, { headers: headers });
+}
+
 /** master 只有一路变体时直接下发它：省掉播放器启动时的一次往返（本站实际只有 480p 一路） */
 async function fwUnwrapSingleVariant(sources) {
   var output = [];
@@ -328,7 +333,7 @@ async function fwUnwrapSingleVariant(sources) {
       continue;
     }
     try {
-      var response = await Widget.http.get(source.url, { headers: source.customHeaders || {}, timeout: 4000 });
+      var response = await fwRequestGet(source.url, source.customHeaders || {}, 4);
       var text = fwPayload(response);
       var variants = String(text).split(/\r?\n/).filter(function (line) {
         return /^https?:\/\//.test(line.trim());
@@ -354,12 +359,10 @@ async function fwProbeSources(sources) {
   if (sources.length < 2) return sources;
   var probes = sources.map(function (source) {
     var started = Date.now();
-    var timer = new Promise(function (resolve) { setTimeout(function () { resolve(3000); }, 3000); });
-    var request = Widget.http
-      .get(source.url, { headers: source.customHeaders || {}, timeout: 3000 })
+    var request = fwRequestGet(source.url, source.customHeaders || {}, 3)
       .then(function () { return Date.now() - started; })
       .catch(function () { return Number.MAX_SAFE_INTEGER; });
-    return Promise.race([request, timer]).then(function (ms) { return { source: source, ms: ms }; });
+    return request.then(function (ms) { return { source: source, ms: ms }; });
   });
   var results = await Promise.all(probes);
   results.sort(function (a, b) { return a.ms - b.ms; });

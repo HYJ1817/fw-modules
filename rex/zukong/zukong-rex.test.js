@@ -85,7 +85,7 @@ const bridgeCalls = () => calls.filter(u => u.indexOf(BRIDGE) === 0);
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.zukong.rex');
-  assert.equal(meta.version, '0.3.0');
+  assert.equal(meta.version, '0.3.1');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
   assert.ok(meta.modules.find(m => m.id === 'loadResource'));
   assert.equal(meta.globalParams.find(p => p.name === 'accountMode').value, 'auto');

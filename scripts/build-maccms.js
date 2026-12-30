@@ -76,7 +76,6 @@ function build(libSource) {
 
     const temporary = `${target.output}.tmp`;
     fs.writeFileSync(temporary, output, "utf8");
-    fs.rmSync(target.output, { force: true });
     fs.renameSync(temporary, target.output);
 
     results.push({ file: path.relative(ROOT, target.output), id: metadata.id, bytes: Buffer.byteLength(output) });

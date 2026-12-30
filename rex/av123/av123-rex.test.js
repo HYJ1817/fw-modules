@@ -121,7 +121,7 @@ vm.runInContext(source, sandbox, { filename: 'av123-rex.js' });
 (async () => {
   const meta = sandbox.WidgetMetadata;
   assert.equal(meta.id, 'hyj1817.av123.rex');
-  assert.equal(meta.version, '0.1.0');
+  assert.equal(meta.version, '0.1.1');
   assert.equal(meta.requiredVersion, '0.0.2');
   for (const m of meta.modules) assert.equal(typeof sandbox[m.functionName], 'function', m.functionName);
   assert.equal(meta.search.functionName, 'search');
@@ -215,7 +215,10 @@ vm.runInContext(source, sandbox, { filename: 'av123-rex.js' });
   assert.equal(res[0].name, '第 1 集（HLS）');
   assert.equal(res[0].url, 'https://806l.aubrey-store.site/oo5/abc/video.m3u8');
   assert.equal(res[0].playerType, 'app');
-  assert.equal(res[0].description, '00:06');
+  assert.equal(res[0].description, undefined, '默认不请求媒体清单补时长');
+  assert.equal(calls.some(c => c.url.includes('aubrey-store.site')), false);
+  const withDuration = await sandbox.loadResource({ link: 'av123:mida-880', probeDuration: 'on' });
+  assert.equal(withDuration[0].description, '00:06');
   assert.equal(res[0].customHeaders.Referer, 'https://sadie-shop.site/');
   // 第 2 集取流 404 → 明确报错
   await assert.rejects(sandbox.loadResource({ link: 'av123:mida-880:2' }), /播放线路已失效/);
