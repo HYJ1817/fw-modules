@@ -36,11 +36,11 @@ function fixture(run) {
   }
 }
 
-test("91 ordered conditions: 86 suffixes, five unchanged keywords, nine groups", () => {
+test("97 ordered conditions: 92 suffixes, five unchanged keywords, eleven groups", () => {
   const entries = [...collect().values()];
-  assert.equal(entries.length, 91);
-  assert.equal(new Set(entries.map(entry => entry.group)).size, 9);
-  assert.equal(entries.filter(entry => !entry.keyword).length, 86);
+  assert.equal(entries.length, 97);
+  assert.equal(new Set(entries.map(entry => entry.group)).size, 11);
+  assert.equal(entries.filter(entry => !entry.keyword).length, 92);
   assert.deepEqual(entries.filter(entry => entry.keyword).map(entry => entry.suffix), [
     "mfpt8g.com", "hkq57tt.com", "2u7qzt7.com", "s7n7ue8.com", "upmf83.com",
   ]);
@@ -52,7 +52,7 @@ test("QX notes are standalone comments and every data line has exactly two field
   const text = generated["fw-modules.qx.list"];
   assert.match(text, /# 欢爱视频主站与 API\nhost-suffix, hokszt\.com\n/);
   const lines = text.split("\n").filter(line => line && !line.startsWith("#"));
-  assert.equal(lines.length, 91);
+  assert.equal(lines.length, 97);
   for (const line of lines) {
     assert.equal(line.split(",").length, 2);
     assert.doesNotMatch(line, /[;#]/);
@@ -64,7 +64,7 @@ test("all three repository artifacts are exact deterministic generator output", 
   for (const [file, text] of Object.entries(generated)) {
     assert.equal(fs.readFileSync(path.join(__dirname, "..", "rules", file), "utf8"), text, file);
   }
-  assert.deepEqual(checkRules(), { artifacts: 3, rules: 91, suffix: 86, keyword: 5, staticDomains: widgetDomains().size });
+  assert.deepEqual(checkRules(), { artifacts: 3, rules: 97, suffix: 92, keyword: 5, staticDomains: widgetDomains().size });
 });
 
 test("suffix boundary and historical keyword matching stay unchanged", () => {

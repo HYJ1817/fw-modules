@@ -149,6 +149,14 @@ const GROUPS = [
     ],
   },
   {
+    title: "123AV",
+    items: [
+      { suffix: "123av.com", note: "123AV 主站（列表、详情、搜索）" },
+      { suffix: "123av.me", note: "123AV 封面 CDN（icdn.）" },
+      { suffix: "sadie-shop.site", note: "123AV 播放器嵌入页（/e/、/stream；HLS 的 Referer 来源）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [

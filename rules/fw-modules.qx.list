@@ -196,6 +196,14 @@ host-suffix, memojav.net
 # MemoJav 封面原图（pics.dmm.co.jp）
 host-suffix, dmm.co.jp
 
+# ── 123AV ──
+# 123AV 主站（列表、详情、搜索）
+host-suffix, 123av.com
+# 123AV 封面 CDN（icdn.）
+host-suffix, 123av.me
+# 123AV 播放器嵌入页（/e/、/stream；HLS 的 Referer 来源）
+host-suffix, sadie-shop.site
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 # ONE 后端 API（随机前缀）
 host-keyword, mfpt8g.com
