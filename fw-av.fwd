@@ -1,7 +1,7 @@
 {
   "title": "AV",
   "description": "MissAV / Jable / XChina / Avbebe / SupJav / JAVDay / 91Porn / 碧池直播 / 51吃瓜 / 91短视频 / 91AV / 涩里番 / 足控社 / 夜未央 / 欢爱视频 / MemoJav / 123AV / 糖心 Vlog（站点直连）/ GetAV 原生接口与四合一第三方模块（26 个组件）",
-  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/icon.png",
+  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/icon.png",
   "widgets": [
     {
       "id": "hyj1817.missav.home",
@@ -10,18 +10,18 @@
       "requiredVersion": "0.0.2",
       "version": "1.4.0",
       "author": "𝓑𝓾𝓽𝓽𝓮𝓻𝓯𝓵𝔂",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/missav.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/missav.js"
     },
     {
       "id": "hyj1817.missav.resource",
       "title": "MissAV 播放源",
       "description": "MissAV HLS/MP4 播放源：提取后并发测速、剔除广告与死链、按快慢排序并缓存",
       "requiredVersion": "0.0.1",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/missav-resource.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/missav-resource.js"
     },
     {
       "id": "hyj1817.jable.home",
@@ -30,7 +30,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.3.1",
       "author": "nibiru｜MakkaPakka｜蝴蝶（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/jable.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/jable.js"
     },
     {
       "id": "hyj1817.jable.resource",
@@ -39,7 +39,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/jable-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/jable-resource.js"
     },
     {
       "id": "hyj1817.xchina.home",
@@ -48,7 +48,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.3",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/xchina.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/xchina.js"
     },
     {
       "id": "hyj1817.xchina.resource",
@@ -57,7 +57,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/xchina-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/xchina-resource.js"
     },
     {
       "id": "hyj1817.avbebe.home",
@@ -66,7 +66,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/avbebe.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/avbebe.js"
     },
     {
       "id": "hyj1817.avbebe.resource",
@@ -75,16 +75,16 @@
       "requiredVersion": "0.0.2",
       "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/avbebe-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/avbebe-resource.js"
     },
     {
       "id": "hyj1817.supjav.webox",
       "title": "SupJav 新版",
       "description": "supjav.blog 列表、分类、搜索、详情与多线路播放（WeBox 插件移植：多镜像、embed 接口探测、packer 解包、广告过滤）",
       "requiredVersion": "0.0.2",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/supjav-webox.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/supjav-webox.js"
     },
     {
       "id": "hyj1817.javday.home",
@@ -93,7 +93,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.2.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/javday.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/javday.js"
     },
     {
       "id": "hyj1817.porn91.home",
@@ -102,7 +102,7 @@
       "requiredVersion": "0.0.1",
       "version": "0.9.6",
       "author": "網路（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/porn91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/porn91.js"
     },
     {
       "id": "hyj1817.bitchlives.home",
@@ -111,7 +111,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.0.2",
       "author": "上游：VEUS（收录整理 HYJ1817）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/bitchlives.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/bitchlives.js"
     },
     {
       "id": "hyj1817.gua51.home",
@@ -120,25 +120,25 @@
       "requiredVersion": "0.0.2",
       "version": "1.1.0",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/gua51.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/gua51.js"
     },
     {
       "id": "hyj1817.dsp91.home",
       "title": "91短视频",
       "description": "91短视频：推荐、热点、原创、短剧等分类，搜索、详情与 HLS 播放（WeBox 插件移植）",
       "requiredVersion": "0.0.2",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/dsp91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/dsp91.js"
     },
     {
       "id": "hyj1817.av91.home",
       "title": "91AV",
       "description": "91AV：最新创作、热门影片、VIP 专区、中文字幕、各传媒等 14 个分类，搜索、详情与 HLS 播放（WeBox 插件移植）",
       "requiredVersion": "0.0.2",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/av91.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/av91.js"
     },
     {
       "id": "hyj1817.serifan.rex",
@@ -147,52 +147,52 @@
       "requiredVersion": "0.0.2",
       "version": "0.2.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/serifan.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/serifan.js"
     },
     {
       "id": "hyj1817.zukong.rex",
       "title": "足控社",
-      "description": "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。游客直连，号池走本机 QX 桥接。",
+      "description": "热门、最新、7 日好评、试看、分类、搜索、详情与播放线路。支持通过 QX 本地桥接使用自有号池，服务器授权状态原样保留。",
       "requiredVersion": "0.0.2",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@4f63aef/widgets/zukong.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/zukong.js"
     },
     {
       "id": "hyj1817.yeweiyang.rex",
       "title": "夜未央",
       "description": "最新、热门、系列、搜索、详情与播放。直连站点公开接口，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/yeweiyang.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/yeweiyang.js"
     },
     {
       "id": "hyj1817.huanai.rex",
       "title": "欢爱视频",
       "description": "最新、推荐合集、分类、搜索、详情与播放。直连站点公开接口，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/huanai.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/huanai.js"
     },
     {
       "id": "hyj1817.memojav.rex",
       "title": "MemoJav",
-      "description": "首页热门、最新、最佳、分类、番号搜索与正片 HLS（直连站点页面）",
+      "description": "首页热门、最新、最佳、精选分类、番号搜索、详情与正片播放。直连站点公开页面，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@87102f4/widgets/memojav.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/memojav.js"
     },
     {
       "id": "hyj1817.av123.rex",
       "title": "123AV",
-      "description": "首页推荐、新发布、热门、热播榜、分类筛选、搜索与多线路 HLS（直连站点页面）",
+      "description": "首页推荐、新发布、热门、热播榜、分类筛选、关键词搜索、详情与多线路播放。直连站点公开页面，无需登录。",
       "requiredVersion": "0.0.2",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@c13e932/widgets/av123.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/av123.js"
     },
     {
       "id": "hyj1817.tangxin.home",
@@ -201,7 +201,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.1.0",
       "author": "HYJ1817（WeBox 插件移植）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/tangxin.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/tangxin.js"
     },
     {
       "id": "user.getav",
@@ -210,7 +210,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.0.0",
       "author": "HYJ1817（WeBox 插件移植）",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/getav.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/getav.js"
     },
     {
       "id": "user.one",
@@ -219,7 +219,7 @@
       "requiredVersion": "0.0.1",
       "version": "2.2.0",
       "author": "YG",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/one.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/one.js"
     },
     {
       "id": "user.perverzija",
@@ -228,7 +228,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.2.0",
       "author": "Tiamo",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/perverzija.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/perverzija.js"
     },
     {
       "id": "user.supjav",
@@ -237,7 +237,7 @@
       "requiredVersion": "0.0.1",
       "version": "1.3.0",
       "author": "Tiamo",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/supjav.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/supjav.js"
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "title": "影视",
   "description": "4KVM 播放源与苹果CMS 聚合源（2 个组件）",
-  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/icon.png",
+  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/icon.png",
   "widgets": [
     {
       "id": "hyj1817.4kvm.resource",
@@ -10,17 +10,17 @@
       "requiredVersion": "0.0.1",
       "version": "1.0.1",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/4kvm-resource.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/4kvm-resource.js"
     },
     {
       "id": "hyj1817.maccms.resource",
       "title": "苹果CMS 聚合源",
       "description": "苹果CMS/MacCMS 通用聚合播放源：多站可配、自动翻页、片名归一化匹配、解析型线路可选",
       "requiredVersion": "0.0.1",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/maccms-source.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/maccms-source.js"
     }
   ]
 }

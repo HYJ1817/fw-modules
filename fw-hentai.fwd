@@ -1,7 +1,7 @@
 {
   "title": "里番",
   "description": "Hentaimama / HStream / YinHentai / Hanime / girigiri 动漫的首页与播放源（9 个组件）",
-  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/icon.png",
+  "icon": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/icon.png",
   "widgets": [
     {
       "id": "hyj1817.hentaimama.home",
@@ -10,7 +10,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.2.0",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hentaimama.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hentaimama.js"
     },
     {
       "id": "hyj1817.hentaimama.resource",
@@ -19,7 +19,7 @@
       "requiredVersion": "0.0.2",
       "version": "1.3.1",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hentaimama-resource.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hentaimama-resource.js"
     },
     {
       "id": "hyj1817.hstream.home",
@@ -28,8 +28,8 @@
       "requiredVersion": "0.0.1",
       "version": "2.1.1",
       "author": "hstream",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hstream.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hstream.js"
     },
     {
       "id": "hyj1817.hstream.resource",
@@ -38,8 +38,8 @@
       "requiredVersion": "0.0.1",
       "version": "1.0.0",
       "author": "hstream",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hstream-resource.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hstream-resource.js"
     },
     {
       "id": "hyj1817.yinhentai.home",
@@ -48,8 +48,8 @@
       "requiredVersion": "0.0.1",
       "version": "1.1.0",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/yinhentai.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/yinhentai.js"
     },
     {
       "id": "hyj1817.yinhentai.resource",
@@ -58,8 +58,8 @@
       "requiredVersion": "0.0.1",
       "version": "1.2.0",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/yinhentai-resource.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/yinhentai-resource.js"
     },
     {
       "id": "hyj1817.hanime.home",
@@ -68,8 +68,8 @@
       "requiredVersion": "0.0.1",
       "version": "1.1.0",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hanime.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hanime.js"
     },
     {
       "id": "hyj1817.hanime.resource",
@@ -78,17 +78,17 @@
       "requiredVersion": "0.0.1",
       "version": "1.1.0",
       "author": "Forward Widgets",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/hanime-resource.js",
-      "type": "url"
+      "type": "url",
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/hanime-resource.js"
     },
     {
       "id": "hyj1817.girigiri.home",
       "title": "girigiri 动漫",
       "description": "girigiri 动漫首页、日番、搜索、详情与分集（WeBox 插件移植）",
       "requiredVersion": "0.0.2",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "HYJ1817",
-      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@e1742c1/widgets/girigiri.js"
+      "url": "https://cdn.jsdelivr.net/gh/HYJ1817/fw-modules@35a997193f070cf4bc12669379934954dc429e8c/widgets/girigiri.js"
     }
   ]
 }
