@@ -157,6 +157,16 @@ const GROUPS = [
     ],
   },
   {
+    title: "NewAV",
+    items: [
+      { suffix: "newav.co", note: "NewAV 站点与 API（列表、详情、HLS 代理）" },
+      { suffix: "btkqgz.com", note: "NewAV HLS 分片 CDN（olivia.）" },
+      { suffix: "kubokjcdn.com", note: "NewAV 源 m3u8 CDN（cdn.）" },
+      { suffix: "d3jeuxj39y9yke.cloudfront.net", note: "NewAV 备用线路 2（CloudFront）" },
+      { suffix: "dhdx4x1qhju9t.cloudfront.net", note: "NewAV 备用线路 3（CloudFront）" },
+    ],
+  },
+  {
     title: "ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜）",
     keyword: true,
     items: [

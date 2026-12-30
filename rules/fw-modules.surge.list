@@ -113,6 +113,13 @@ DOMAIN-SUFFIX,123av.com
 DOMAIN-SUFFIX,123av.me
 DOMAIN-SUFFIX,sadie-shop.site
 
+# ── NewAV ──
+DOMAIN-SUFFIX,newav.co
+DOMAIN-SUFFIX,btkqgz.com
+DOMAIN-SUFFIX,kubokjcdn.com
+DOMAIN-SUFFIX,d3jeuxj39y9yke.cloudfront.net
+DOMAIN-SUFFIX,dhdx4x1qhju9t.cloudfront.net
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 DOMAIN-KEYWORD,mfpt8g.com
 DOMAIN-KEYWORD,hkq57tt.com

@@ -204,6 +204,18 @@ host-suffix, 123av.me
 # 123AV 播放器嵌入页（/e/、/stream；HLS 的 Referer 来源）
 host-suffix, sadie-shop.site
 
+# ── NewAV ──
+# NewAV 站点与 API（列表、详情、HLS 代理）
+host-suffix, newav.co
+# NewAV HLS 分片 CDN（olivia.）
+host-suffix, btkqgz.com
+# NewAV 源 m3u8 CDN（cdn.）
+host-suffix, kubokjcdn.com
+# NewAV 备用线路 2（CloudFront）
+host-suffix, d3jeuxj39y9yke.cloudfront.net
+# NewAV 备用线路 3（CloudFront）
+host-suffix, dhdx4x1qhju9t.cloudfront.net
+
 # ── ONE 一个的轮换域名（后端 API 与图床会变，用关键字兜） ──
 # ONE 后端 API（随机前缀）
 host-keyword, mfpt8g.com
