@@ -1497,17 +1497,17 @@ WidgetMetadata = {
 async function search(params = {}) {
   JABLE_SITE = jableSite(params);
   const keyword = encodeURIComponent(params.keyword || "");
-  
+
   let url = `https://jable.tv/search/${keyword}/?mode=async&function=get_block&block_id=list_videos_videos_list_search_result&q=${keyword}`;
-  
+
   if (params.sort_by) {
     url += `&sort_by=${params.sort_by}`;
   }
-  
+
   if (params.from) {
     url += `&from=${params.from}`;
   }
-  
+
   return await loadPage({ ...params, url });
 }
 
@@ -1562,20 +1562,20 @@ async function parseHtml(htmlContent) {
 
   let sections = [];
   const sectionElements = $(sectionSelector).toArray();
-  
+
   for (const sectionElement of sectionElements) {
     const $sectionElement = $(sectionElement);
     var items = [];
     const sectionTitle = $sectionElement.find(".title-box .h3-md").first();
     const sectionTitleText = sectionTitle.text();
     const itemElements = $sectionElement.find(itemSelector).toArray();
-    
+
     if (itemElements && itemElements.length > 0) {
       for (const itemElement of itemElements) {
         const $itemElement = $(itemElement);
         const titleId = $itemElement.find(titleSelector).first();
         const url = titleId.attr("href") || "";
-        
+
         if (url && /^https?:\/\//i.test(url)) {
           const durationId = $itemElement.find(durationSelector).first();
           const coverId = $itemElement.find(coverSelector).first();
@@ -1583,7 +1583,7 @@ async function parseHtml(htmlContent) {
           const video = coverId.attr("data-preview");
           const title = titleId.text();
           const duration = durationId.text().trim();
-          
+
           const item = {
             id: url,
             type: "url",
@@ -1600,7 +1600,7 @@ async function parseHtml(htmlContent) {
         }
       }
     }
-    
+
     if (items.length > 0) {
       sections.push({
         title: sectionTitleText,
@@ -1608,7 +1608,7 @@ async function parseHtml(htmlContent) {
       });
     }
   }
-  
+
   return sections;
 }
 
@@ -1621,7 +1621,7 @@ async function loadDetail(link) {
       "Referer": "https://jable.tv/"
     },
   });
-  
+
   // 优化了正则匹配，防止报错
   let hlsUrl = "";
   const match = response.data.match(/var\s+hlsUrl\s*=\s*['"](.*?)['"]/i);
@@ -1632,20 +1632,20 @@ async function loadDetail(link) {
   if (!hlsUrl) {
     throw new Error("无法获取有效的播放地址，可能需要代理验证");
   }
-  
+
   const $ = Widget.html.load(response.data);
   let videoDuration = null;
   const durationElements = $('.absolute-bottom-right .label, .duration, [class*="duration"]');
   if (durationElements.length > 0) {
     videoDuration = durationElements.first().text().trim();
   }
-  
+
   const item = {
     id: link,
     type: "detail",
     videoUrl: hlsUrl,
     // 👉 核心修复：强制使用 ijk 播放器解决无声问题
-    playerType: "ijk", 
+    playerType: "ijk",
     // 👉 核心修复：添加防盗链头部
     customHeaders: {
       "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
@@ -1653,7 +1653,7 @@ async function loadDetail(link) {
       "Origin": "https://jable.tv"
     }
   };
-  
+
   return item;
 }
 

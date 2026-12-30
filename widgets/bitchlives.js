@@ -208,7 +208,7 @@ async function getVideosRaw(params = {}) {
         link: item.address,
         mediaType: "movie",
         title: item.title.trim(),
-        posterPath: item.img || '', 
+        posterPath: item.img || '',
         videoUrl: item.address,
         playerType: "ijk",
         customHeaders: {
